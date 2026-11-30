@@ -36,6 +36,23 @@
     --safe-bottom:env(safe-area-inset-bottom,0px);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  /* 30/11/2026 — connexion CARNET (mêmes initiales et mot de passe que PLATEFORME) */
+  #porte{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:24px;
+    background:radial-gradient(120% 80% at 50% 0%,var(--navy-soft),var(--navy-2) 70%)}
+  #porte.ouvert{display:flex}
+  #porte form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
+  #porte h2{margin:0 0 4px;font-family:var(--serif);font-weight:600;font-size:24px;letter-spacing:.3px}
+  #porte p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.5}
+  #porte label{font-size:12px;color:var(--muted);margin-top:6px}
+  #porte input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px}
+  #porte input:focus{outline:2px solid var(--gold);outline-offset:1px}
+  #porte .valider{margin-top:10px;padding:13px;border:0;border-radius:12px;background:var(--gold);color:var(--navy);font:inherit;font-weight:700;font-size:15px}
+  #porte .valider:disabled{opacity:.6}
+  #porte .lien{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;padding:6px 0;align-self:flex-start}
+  #porte .erreur{color:#FFB4A8;font-size:13px;min-height:1.2em}
+  .qui-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 22px 8px;font-size:12.5px;color:var(--muted)}
+  .qui-bar button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px}
+  .vide-grille{grid-column:1/-1;color:var(--muted);font-size:14px;line-height:1.5;padding:12px 4px}
   html,body{height:100%;margin:0;}
   body{
     font-family:var(--sans);
@@ -685,6 +702,7 @@
         </div>
       </div>
 
+      <div class="qui-bar" id="quiBar" hidden><span id="qui"></span><span><button type="button" id="btnMdp">Mot de passe</button> <button type="button" id="btnSortir">Se déconnecter</button></span></div>
       <div class="section-label">Applications</div>
       <div class="grid" id="grid"></div>
     </div>
@@ -893,6 +911,18 @@
 
   <audio id="radioAudio" preload="none"></audio>
 
+  <!-- 30/11/2026 — connexion par CARNET -->
+  <div id="porte" role="dialog" aria-modal="true" aria-labelledby="porteTitre">
+    <form id="porteForme" novalidate>
+      <h2 id="porteTitre">Connexion</h2>
+      <p id="porteTexte"></p>
+      <div id="porteChamps"></div>
+      <div class="erreur" id="porteErreur" aria-live="polite"></div>
+      <button class="valider" id="porteValider" type="submit">Se connecter</button>
+      <button class="lien" id="porteLien" type="button" hidden></button>
+    </form>
+  </div>
+
   <!-- splash -->
   <div id="splash">
     <svg class="seal" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
@@ -948,6 +978,16 @@ const APPS = [
     url:"https://carto-six.vercel.app/",
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"><path d="M39 39 L22 24"/><path d="M39 39 L57 22"/><path d="M39 39 L20 50"/><path d="M39 39 L58 52"/><path d="M39 39 L39 61"/><path d="M22 24 L57 22" opacity="0.45"/><path d="M58 52 L39 61" opacity="0.45"/><circle cx="22" cy="24" r="5"/><circle cx="57" cy="22" r="5"/><circle cx="20" cy="50" r="5"/><circle cx="58" cy="52" r="5"/><circle cx="39" cy="61" r="5"/></g><circle cx="39" cy="39" r="7.5" fill="#E3CC7A"/></svg>' }
   ,
+  /* 30/11/2026 — cinq tuiles décidées le 19/11 : MARTEAU, FUSION, TRENTE (RISQUES et APOSTILLE : pas encore d'écran à ouvrir, voir plus bas) */
+  { id:"marteau", name:"MARTEAU", tag:"Audit de portefeuille",
+    url:"https://marteau-rho.vercel.app/",
+    icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"><path d="M24 30 L38 16 L48 26 L34 40 Z"/><path d="M41 33 L58 54 a3 3 0 0 1 -4.5 4 L36 38"/><path d="M20 58 H44"/></g></svg>' },
+  { id:"fusion", name:"FUSION", tag:"Titres par société",
+    url:"https://fusion-three-kappa.vercel.app/", verifiant:true,
+    icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"><circle cx="28" cy="32" r="10"/><circle cx="50" cy="32" r="10"/><path d="M28 42 V48 a11 11 0 0 0 22 0 V42"/><path d="M39 59 V64"/></g></svg>' },
+  { id:"trente", name:"TRENTE", tag:"Origine trentenaire",
+    url:"https://trente.vercel.app/",
+    icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="33" width="20" height="12" rx="6"/><rect x="42" y="33" width="20" height="12" rx="6"/><path d="M30 39 H48"/></g></svg>' },
   { id:"morning", name:"MORNING", tag:"Ouverture de journée", external:true,
     url:"https://connexion-omega.vercel.app/",
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"><circle cx="39" cy="39" r="22"/><path d="M39 17v6M39 55v6M17 39h6M55 39h6" opacity="0.55"/></g><path d="M29 40l7 7 13-16" fill="none" stroke="#E3CC7A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>' }
@@ -955,7 +995,13 @@ const APPS = [
 /* ---- build home grid ---- */
 const grid = document.getElementById("grid");
 grid.innerHTML = "";
-APPS.forEach(a=>{
+/* 30/11/2026 — la grille ne montre que les outils ouverts à la personne (profils de CARNET, comme PLATEFORME) ;
+   les outils non ouverts sont CACHÉS (arbitrage du 19/11). Hors profil, ouverts à tous : RADIO, PRESSE, COFFEE. */
+const HORS_PROFIL = ["radio", "presse", "coffee"];
+function construireGrille(){
+  grid.textContent = "";
+  const visibles = APPS.filter(a => HORS_PROFIL.includes(a.id) || ((ACCES.droits || {})[a.id] || 0) > 0);
+  visibles.forEach(a=>{
   const b = document.createElement("button");
   b.className = "app";
   b.dataset.app = a.id;
@@ -964,7 +1010,131 @@ APPS.forEach(a=>{
     '<span class="name">'+a.name+'<small>'+a.tag+'</small></span>';
   b.addEventListener("click", ()=>openApp(a));
   grid.appendChild(b);
+  });
+  if(visibles.length <= HORS_PROFIL.length && ACCES.session){
+    const v = document.createElement("div"); v.className = "vide-grille";
+    v.textContent = "Aucun outil métier ne vous est encore ouvert. " + (ACCES.session.contact ? "Écrivez à " + ACCES.session.contact + " pour une ouverture d'accès." : "Demandez une ouverture d'accès.");
+    grid.appendChild(v);
+  }
+}
+
+/* ==================================================================
+   30/11/2026 — CONNEXION ET DROITS PAR CARNET (arbitrages du 19/11)
+   Mêmes profils que PLATEFORME, réglés dans CARNET ; même connexion par initiales et mot de passe.
+   Sur le lanceur (téléphone), la connexion vaut SEPT JOURS ; elle se coupe à tout moment en réinitialisant
+   le mot de passe de la personne dans CARNET (le jeton émis avant est alors refusé).
+   Si CARNET ne répond pas, les derniers droits connus valent sept jours au plus (même règle que PLATEFORME).
+   ================================================================== */
+const CARNET = "https://carnet-ivory.vercel.app/api/carnet";
+const CLE_SESSION = "lanceur-session", CLE_DROITS = "lanceur-droits", CLE_DROITS_LE = "lanceur-droits-le";
+const REPLI_MS = 7 * 24 * 60 * 60 * 1000;
+const OUTILS_VERIFIANT = ["fusion"];   /* outils qui lisent la connexion transmise (« #acces=… »), comme depuis PLATEFORME */
+const ACCES = { session: null, droits: {}, droitsLe: 0 };
+const porte = document.getElementById("porte"), porteForme = document.getElementById("porteForme"), porteTitre = document.getElementById("porteTitre"),
+      porteTexte = document.getElementById("porteTexte"), porteChamps = document.getElementById("porteChamps"), porteErreur = document.getElementById("porteErreur"),
+      porteValider = document.getElementById("porteValider"), porteLien = document.getElementById("porteLien");
+let surValidation = null, mdpSaisi = "";
+async function carnet(action, corps){
+  const r = await fetch(CARNET, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(Object.assign({action}, corps || {}))});
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok){ const e = new Error(d.erreur || ("Erreur " + r.status)); e.code = r.status; throw e; }
+  return d;
+}
+function adresseOutil(a){
+  const S = ACCES.session;
+  if(!a || !a.url || !OUTILS_VERIFIANT.includes(a.id) || !S || !S.jeton || !(S.expire > Date.now())) return a && a.url;
+  return a.url.split("#")[0] + "#acces=" + encodeURIComponent(S.jeton);
+}
+function retenirSession(d){
+  const S = ACCES.session;
+  ACCES.session = { jeton: d.jeton || (S && S.jeton), expire: d.expire || (S && S.expire), personne: d.personne || (S && S.personne) || {}, contact: d.contact || (S && S.contact) || "" };
+  ACCES.droits = d.acces || {}; ACCES.droitsLe = Date.now();
+  try{ localStorage.setItem(CLE_SESSION, JSON.stringify(ACCES.session)); localStorage.setItem(CLE_DROITS, JSON.stringify(ACCES.droits)); localStorage.setItem(CLE_DROITS_LE, String(ACCES.droitsLe)); }catch(e){}
+}
+function oublierSession(){
+  ACCES.session = null; ACCES.droits = {}; ACCES.droitsLe = 0;
+  try{ [CLE_SESSION, CLE_DROITS, CLE_DROITS_LE].forEach(k => localStorage.removeItem(k)); }catch(e){}
+}
+function poserPersonne(){
+  const p = ACCES.session && ACCES.session.personne;
+  document.getElementById("quiBar").hidden = !ACCES.session;
+  document.getElementById("qui").textContent = p ? [p.prenom, p.nom].filter(Boolean).join(" ") : "";
+}
+function entrer(){ porte.classList.remove("ouvert"); poserPersonne(); construireGrille(); }
+function champ(id, libelle, type, valeur, completer){
+  const e = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  return '<label for="' + id + '">' + libelle + '</label><input id="' + id + '" type="' + type + '" value="' + e(valeur || "") + '" autocomplete="' + completer + '"' + (type === "text" ? ' autocapitalize="none" spellcheck="false"' : "") + ">";
+}
+function ecranPorte({titre, texte, champs, bouton, lien, surLien, valider}){
+  porte.classList.add("ouvert");
+  porteTitre.textContent = titre; porteTexte.textContent = texte || ""; porteTexte.hidden = !texte;
+  porteChamps.innerHTML = champs || ""; porteErreur.textContent = "";
+  porteValider.hidden = !bouton; porteValider.textContent = bouton || ""; porteValider.disabled = false;
+  porteLien.hidden = !lien; porteLien.textContent = lien || ""; porteLien.onclick = surLien || null;
+  surValidation = valider || null;
+  const premier = porteChamps.querySelector("input:not([value]), input[value='']") || porteChamps.querySelector("input");
+  if(premier) setTimeout(() => premier.focus(), 50);
+}
+porteForme.addEventListener("submit", async e => {
+  e.preventDefault();
+  if(!surValidation || porteValider.disabled) return;
+  porteErreur.textContent = ""; porteValider.disabled = true;
+  try{ await surValidation(); }
+  catch(err){ porteErreur.textContent = err.code ? err.message : "CARNET ne répond pas. Vérifiez votre connexion, puis réessayez."; }
+  porteValider.disabled = false;
 });
+function ecranConnexion(message, identifiant){
+  ecranPorte({titre:"Connexion", texte: message || "Vos initiales et le mot de passe de PLATEFORME. La connexion vaut sept jours sur ce téléphone.",
+    champs: champ("p-id", "Identifiant (vos initiales)", "text", identifiant || "", "username") + champ("p-mdp", "Mot de passe", "password", "", "current-password"),
+    bouton:"Se connecter", lien:"Mot de passe oublié",
+    surLien: async () => {
+      const id = document.getElementById("p-id").value.trim();
+      if(!id){ porteErreur.textContent = "Saisissez d'abord votre identifiant."; return; }
+      try{ const d = await carnet("p_oubli", {identifiant: id}); ecranConnexion("Demande transmise" + (d.contact ? " à " + d.contact : "") + " : vous recevrez un mot de passe provisoire.", id); }
+      catch(err){ porteErreur.textContent = "CARNET ne répond pas. Réessayez."; }
+    },
+    valider: async () => {
+      const mdp = document.getElementById("p-mdp").value;
+      const d = await carnet("p_connexion", {identifiant: document.getElementById("p-id").value, mdp, lanceur: true});
+      retenirSession(d);
+      if(d.provisoire){ mdpSaisi = mdp; ecranChanger(true); } else entrer();
+    }});
+}
+function ecranChanger(impose){
+  ecranPorte({titre: impose ? "Choisissez votre mot de passe" : "Changer de mot de passe",
+    texte: impose ? "Votre mot de passe est provisoire : choisissez-en un, de dix caractères au moins." : "Dix caractères au moins.",
+    champs: (impose ? "" : champ("p-ancien", "Mot de passe actuel", "password", "", "current-password")) + champ("p-nouveau", "Nouveau mot de passe", "password", "", "new-password") + champ("p-confirme", "Confirmez-le", "password", "", "new-password"),
+    bouton:"Enregistrer", lien: impose ? "" : "Annuler", surLien: () => entrer(),
+    valider: async () => {
+      const nouveau = document.getElementById("p-nouveau").value;
+      if(nouveau !== document.getElementById("p-confirme").value){ const e = new Error("Les deux saisies diffèrent."); e.code = 400; throw e; }
+      const ancien = impose ? mdpSaisi : document.getElementById("p-ancien").value;
+      const d = await carnet("p_changer", {jeton: ACCES.session && ACCES.session.jeton, ancien, nouveau, lanceur: true});
+      mdpSaisi = ""; retenirSession(d); entrer();
+    }});
+}
+document.getElementById("btnSortir").addEventListener("click", () => { oublierSession(); poserPersonne(); grid.textContent = ""; ecranConnexion("Vous êtes déconnecté."); });
+document.getElementById("btnMdp").addEventListener("click", () => ecranChanger(false));
+async function accesDemarrer(){
+  try{
+    ACCES.session = JSON.parse(localStorage.getItem(CLE_SESSION) || "null");
+    ACCES.droits = JSON.parse(localStorage.getItem(CLE_DROITS) || "{}");
+    ACCES.droitsLe = Number(localStorage.getItem(CLE_DROITS_LE) || 0);
+  }catch(e){ oublierSession(); }
+  const S = ACCES.session;
+  if(!S || !S.jeton || !(S.expire > Date.now())){ oublierSession(); ecranConnexion(S ? "Votre connexion a expiré : reconnectez-vous." : ""); return; }
+  try{
+    const d = await carnet("p_moi", {jeton: S.jeton});
+    retenirSession(Object.assign({}, d, {jeton: S.jeton, expire: S.expire}));
+    if(d.provisoire){ ecranChanger(true); return; }
+    entrer();
+  }catch(err){
+    if(err.code === 401){ oublierSession(); ecranConnexion("Votre connexion n'est plus valable (mot de passe réinitialisé ou expiré) : reconnectez-vous."); return; }
+    if(ACCES.droitsLe && Date.now() - ACCES.droitsLe < REPLI_MS) entrer();   /* CARNET muet : derniers droits connus, sept jours au plus */
+    else { oublierSession(); ecranConnexion("CARNET ne répond pas et vos derniers droits ont plus de sept jours : reconnectez-vous quand le réseau revient."); }
+  }
+}
+accesDemarrer();
 
 /* ---- in-app navigation ---- */
 const appview  = document.getElementById("appview");
@@ -975,7 +1145,7 @@ let current = null, loadTimer = null;
 
 function openApp(a){
   /* la page de connexion s'ouvre dans un onglet à part : l'autorisation Google refuse de s'afficher dans un cadre */
-  if(a.external){ window.open(a.url, "_blank", "noopener"); return; }
+  if(a.external){ window.open(adresseOutil(a), "_blank", "noopener"); return; }
   if(a.internal === "radio"){ radioOpen(); return; }
   if(a.internal === "presse"){ presseOpen(); return; }
   current = a;
@@ -983,7 +1153,7 @@ function openApp(a){
   document.getElementById("appSub").textContent   = a.tag;
   loader.classList.remove("hide");
   fallback.classList.remove("show");
-  frame.src = a.url;
+  frame.src = adresseOutil(a);
   appview.classList.add("open");
   history.pushState({app:a.id}, "", "#"+a.id);
 
