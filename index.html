@@ -702,7 +702,7 @@
         </div>
       </div>
 
-      <div class="qui-bar" id="quiBar" hidden><span id="qui"></span><span><button type="button" id="btnMdp">Mot de passe</button> <button type="button" id="btnSortir">Se déconnecter</button></span></div>
+      <div class="qui-bar" id="quiBar" hidden><span id="qui"></span><span><button type="button" id="btnDouble" hidden>Code téléphone</button> <button type="button" id="btnMdp">Mot de passe</button> <button type="button" id="btnSortir">Se déconnecter</button></span></div>
       <div class="section-label">Applications</div>
       <div class="grid" id="grid"></div>
     </div>
@@ -978,7 +978,7 @@ const APPS = [
     url:"https://carto-six.vercel.app/",
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"><path d="M39 39 L22 24"/><path d="M39 39 L57 22"/><path d="M39 39 L20 50"/><path d="M39 39 L58 52"/><path d="M39 39 L39 61"/><path d="M22 24 L57 22" opacity="0.45"/><path d="M58 52 L39 61" opacity="0.45"/><circle cx="22" cy="24" r="5"/><circle cx="57" cy="22" r="5"/><circle cx="20" cy="50" r="5"/><circle cx="58" cy="52" r="5"/><circle cx="39" cy="61" r="5"/></g><circle cx="39" cy="39" r="7.5" fill="#E3CC7A"/></svg>' }
   ,
-  /* 30/11/2026 — cinq tuiles décidées le 19/11 : MARTEAU, FUSION, TRENTE (RISQUES et APOSTILLE : pas encore d'écran à ouvrir, voir plus bas) */
+  /* 30/11/2026 — cinq tuiles décidées le 19/11 : MARTEAU, FUSION, TRENTE, puis RISQUES et APOSTILLE (pages créées le même jour) */
   { id:"marteau", name:"MARTEAU", tag:"Audit de portefeuille",
     url:"https://marteau-rho.vercel.app/",
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"><path d="M24 30 L38 16 L48 26 L34 40 Z"/><path d="M41 33 L58 54 a3 3 0 0 1 -4.5 4 L36 38"/><path d="M20 58 H44"/></g></svg>' },
@@ -988,6 +988,13 @@ const APPS = [
   { id:"trente", name:"TRENTE", tag:"Origine trentenaire",
     url:"https://trente.vercel.app/",
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="33" width="20" height="12" rx="6"/><rect x="42" y="33" width="20" height="12" rx="6"/><path d="M30 39 H48"/></g></svg>' },
+  /* 30/11/2026 (suite) — RISQUES et APOSTILLE, après création de leurs pages */
+  { id:"risques", name:"RISQUES", tag:"État des risques",
+    url:"https://risques.vercel.app/",
+    icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"><path d="M39 16 L62 58 H16 Z"/><path d="M39 32 V44"/><circle cx="39" cy="51" r="1.6"/></g></svg>' },
+  { id:"apostille", name:"APOSTILLE", tag:"Apostilles",
+    url:"https://fidal-apps.vercel.app/apostille.html",
+    icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"><circle cx="39" cy="34" r="14"/><path d="M33 34 l4 4 l8 -8"/><path d="M31 46 L27 62 L39 56 L51 62 L47 46"/></g></svg>' },
   { id:"morning", name:"MORNING", tag:"Ouverture de journée", external:true,
     url:"https://connexion-omega.vercel.app/",
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"><circle cx="39" cy="39" r="22"/><path d="M39 17v6M39 55v6M17 39h6M55 39h6" opacity="0.55"/></g><path d="M29 40l7 7 13-16" fill="none" stroke="#E3CC7A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>' }
@@ -1059,6 +1066,7 @@ function poserPersonne(){
   const p = ACCES.session && ACCES.session.personne;
   document.getElementById("quiBar").hidden = !ACCES.session;
   document.getElementById("qui").textContent = p ? [p.prenom, p.nom].filter(Boolean).join(" ") : "";
+  document.getElementById("btnDouble").hidden = !(ACCES.session && doubleEtat && !doubleEtat.actif);
 }
 function entrer(){ porte.classList.remove("ouvert"); poserPersonne(); construireGrille(); }
 function champ(id, libelle, type, valeur, completer){
@@ -1083,6 +1091,59 @@ porteForme.addEventListener("submit", async e => {
   catch(err){ porteErreur.textContent = err.code ? err.message : "CARNET ne répond pas. Vérifiez votre connexion, puis réessayez."; }
   porteValider.disabled = false;
 });
+
+/* ==================================================================
+   30/11/2026 — DOUBLE AUTHENTIFICATION (décidée par JFD le 27/11 : un code d'application de téléphone, tenu dans CARNET)
+   Après le mot de passe, CARNET demande le code à six chiffres, sauf sur un poste déjà reconnu (trente jours).
+   Inscription : code à scanner dans l'application (Google Authenticator, Microsoft Authenticator…), premier code,
+   puis huit codes de secours affichés une seule fois. Proposée tant que l'étude ne l'exige pas ; imposée ensuite.
+   ================================================================== */
+const CLE_POSTE = "lanceur-poste";
+var doubleEtat = null;   /* { actif, exigee } tel que CARNET l'a donné */
+const lirePoste = () => { try{ return localStorage.getItem(CLE_POSTE) || ""; }catch(e){ return ""; } };
+function garderPoste(p){ if(p){ try{ localStorage.setItem(CLE_POSTE, p); }catch(e){} } }
+async function connecter(identifiant, mdp, code){
+  const d = await carnet("p_connexion", Object.assign({identifiant, mdp, deux_facteurs: true, poste: lirePoste()}, {lanceur: true}, code ? {code} : {}));
+  if(d.code_demande){ ecranCode(identifiant, mdp); return; }
+  garderPoste(d.poste); if(d.double) doubleEtat = d.double;
+  retenirSession(d);
+  if(d.provisoire){ mdpSaisi = mdp; ecranChanger(true); return; }
+  suiteConnexion();
+}
+function suiteConnexion(){ if(doubleEtat && doubleEtat.exigee && !doubleEtat.actif) ecranInscription(true); else entrer(); }
+function ecranCode(identifiant, mdp){
+  ecranPorte({titre:"Code du téléphone", texte:"Saisissez le code à six chiffres affiché par votre application d’authentification. Ce poste sera ensuite reconnu pendant trente jours. Sans téléphone, un code de secours fonctionne aussi.",
+    champs: champ("p-code", "Code", "text", "", "one-time-code"), bouton:"Valider", lien:"Retour", surLien: ()=> ecranConnexion("", identifiant),
+    valider: async ()=>{ await connecter(identifiant, mdp, document.getElementById("p-code").value); }});
+  const z = document.getElementById("p-code"); if(z) z.setAttribute("inputmode", "numeric");
+}
+let qrPromesse = null;
+function chargerQr(){
+  if(window.QRCode) return Promise.resolve();
+  if(!qrPromesse) qrPromesse = new Promise((ok, ko)=>{ const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  return qrPromesse;
+}
+async function ecranInscription(impose){
+  let d;
+  try{ d = await carnet("p_double_init", {jeton: ACCES.session && ACCES.session.jeton}); }
+  catch(err){ ecranPorte({titre:"Double authentification", texte: err.code ? err.message : "CARNET ne répond pas. Réessayez plus tard.", lien:"Retour", surLien: entrer}); return; }
+  const groupes = d.secret.match(/.{1,4}/g).join(" ");
+  ecranPorte({titre:"Activer le code du téléphone",
+    texte: (impose ? "L’étude demande désormais un code de téléphone en plus du mot de passe. " : "") + "Dans votre application d’authentification (Google Authenticator, Microsoft Authenticator…), ajoutez un compte en scannant ce code ou en saisissant la clé, puis tapez le code à six chiffres affiché.",
+    champs: '<div id="p-qr" style="background:#fff;padding:10px;border-radius:10px;width:max-content;margin:6px 0"></div><p style="font-family:ui-monospace,Consolas,monospace;font-size:14px;letter-spacing:1px;margin:4px 0;word-break:break-all">' + groupes + "</p>" + champ("p-code1", "Code à six chiffres", "text", "", "one-time-code"),
+    bouton:"Activer", lien: impose ? "Se déconnecter" : "Plus tard", surLien: impose ? ()=>{ oublierSession(); poserPersonne(); grid.textContent = ""; ecranConnexion(); } : entrer,
+    valider: async ()=>{
+      const r = await carnet("p_double_valider", {jeton: ACCES.session && ACCES.session.jeton, code: document.getElementById("p-code1").value});
+      garderPoste(r.poste); doubleEtat = r.double; poserPersonne();
+      ecranPorte({titre:"Codes de secours", texte:"Notez ces huit codes et rangez-les à part : chacun permet une seule connexion si le téléphone est perdu ou indisponible. Ils ne seront plus affichés.",
+        champs:'<p style="font-family:ui-monospace,Consolas,monospace;font-size:15px;line-height:1.9;margin:6px 0">' + r.secours.join("<br>") + "</p>", bouton:"J’ai noté mes codes", valider: async ()=> entrer()});
+    }});
+  const z = document.getElementById("p-code1"); if(z) z.setAttribute("inputmode", "numeric");
+  try{ await chargerQr(); const q = document.getElementById("p-qr"); if(q && window.QRCode) new QRCode(q, {text: d.uri, width: 168, height: 168, correctLevel: QRCode.CorrectLevel.M}); }catch(e){}
+}
+
+document.getElementById("btnDouble").addEventListener("click", ()=> ecranInscription(false));
+
 function ecranConnexion(message, identifiant){
   ecranPorte({titre:"Connexion", texte: message || "Vos initiales et le mot de passe de PLATEFORME. La connexion vaut sept jours sur ce téléphone.",
     champs: champ("p-id", "Identifiant (vos initiales)", "text", identifiant || "", "username") + champ("p-mdp", "Mot de passe", "password", "", "current-password"),
@@ -1095,9 +1156,7 @@ function ecranConnexion(message, identifiant){
     },
     valider: async () => {
       const mdp = document.getElementById("p-mdp").value;
-      const d = await carnet("p_connexion", {identifiant: document.getElementById("p-id").value, mdp, lanceur: true});
-      retenirSession(d);
-      if(d.provisoire){ mdpSaisi = mdp; ecranChanger(true); } else entrer();
+      await connecter(document.getElementById("p-id").value, mdp);   /* 30/11/2026 : étape du code de téléphone */
     }});
 }
 function ecranChanger(impose){
@@ -1110,7 +1169,7 @@ function ecranChanger(impose){
       if(nouveau !== document.getElementById("p-confirme").value){ const e = new Error("Les deux saisies diffèrent."); e.code = 400; throw e; }
       const ancien = impose ? mdpSaisi : document.getElementById("p-ancien").value;
       const d = await carnet("p_changer", {jeton: ACCES.session && ACCES.session.jeton, ancien, nouveau, lanceur: true});
-      mdpSaisi = ""; retenirSession(d); entrer();
+      mdpSaisi = ""; retenirSession(d); suiteConnexion();
     }});
 }
 document.getElementById("btnSortir").addEventListener("click", () => { oublierSession(); poserPersonne(); grid.textContent = ""; ecranConnexion("Vous êtes déconnecté."); });
@@ -1125,9 +1184,9 @@ async function accesDemarrer(){
   if(!S || !S.jeton || !(S.expire > Date.now())){ oublierSession(); ecranConnexion(S ? "Votre connexion a expiré : reconnectez-vous." : ""); return; }
   try{
     const d = await carnet("p_moi", {jeton: S.jeton});
-    retenirSession(Object.assign({}, d, {jeton: S.jeton, expire: S.expire}));
+    retenirSession(Object.assign({}, d, {jeton: S.jeton, expire: S.expire})); if(d.double) doubleEtat = d.double;
     if(d.provisoire){ ecranChanger(true); return; }
-    entrer();
+    suiteConnexion();
   }catch(err){
     if(err.code === 401){ oublierSession(); ecranConnexion("Votre connexion n'est plus valable (mot de passe réinitialisé ou expiré) : reconnectez-vous."); return; }
     if(ACCES.droitsLe && Date.now() - ACCES.droitsLe < REPLI_MS) entrer();   /* CARNET muet : derniers droits connus, sept jours au plus */
