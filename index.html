@@ -1044,15 +1044,55 @@ let surValidation = null, mdpSaisi = "";
 async function carnet(action, corps){
   const r = await fetch(CARNET, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(Object.assign({action}, corps || {}))});
   const d = await r.json().catch(()=>({}));
-  if(!r.ok){ const e = new Error(d.erreur || ("Erreur " + r.status)); e.code = r.status; throw e; }
+  if(!r.ok){ const e = new Error(d.erreur || ("Erreur " + r.status)); e.code = r.status; e.donnees = d; throw e; }
   return d;
 }
+/* ==================================================================
+   LOT 10 de CARNET (08/12/2026 soir ; arbitrages vocaux de JFD du 08/12) — le lanceur comme les autres outils :
+   hors plage (8 h - 19 h, jours ouvrés), l'ÉCRAN DE FERMETURE avec le bouton « Demander un accès d'urgence » (la demande se
+   fait dans PLATEFORME) ; une fenêtre prévient 15, 10 puis 5 minutes avant la fin de l'accès ; à l'heure dite, l'écran
+   de fermeture s'affiche. Rien pour qui n'a pas de fin (administrateur général, notaires associés et salariés).
+   ================================================================== */
+const PLATEFORME_URGENCE = "https://phare-ashy.vercel.app/?urgence=1";
+function ecranFermeture(d){
+  const f = (d && d.ferme) || {};
+  grid.textContent = "";
+  ecranPorte({titre: f.titre || "L’étude est fermée.", texte: (f.texte || "") + " En cas d’urgence, la demande se fait dans PLATEFORME : la première de la semaine, un jour ouvré, ouvre une heure tout de suite ; les autres partent à Jean-François Dumetz avec un courriel préparé.",
+    bouton: "Demander un accès d’urgence", lien: "Retour à la connexion", surLien: ()=> ecranConnexion(),
+    valider: async ()=>{ location.href = PLATEFORME_URGENCE; }});
+}
+let plageFin = 0, plageUrgence = false, plageVus = new Set();
+function poserPlage(p){
+  const fin = p && p.fin ? Number(p.fin) : 0;
+  if(fin !== plageFin) plageVus = new Set();
+  plageFin = fin; plageUrgence = !!(p && p.urgence);
+}
+function avisFin(mn){
+  let z = document.getElementById("avis-fin");
+  if(!z){ z = document.createElement("div"); z.id = "avis-fin"; z.setAttribute("role", "alertdialog"); z.setAttribute("aria-live", "assertive");
+    z.style.cssText = "position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483000;width:min(440px,calc(100% - 32px));background:#16283A;color:#E8EFF5;border:2px solid #FFC900;border-radius:10px;padding:14px 18px;box-shadow:0 18px 40px rgba(0,0,0,.45);font:15px/1.45 system-ui,sans-serif";
+    document.body.appendChild(z); }
+  z.innerHTML = '<b style="color:#FFC900;font-size:16px">' + (plageUrgence ? "Votre accès d’urgence se termine dans " : "L’étude ferme dans ") + mn + " minute" + (mn > 1 ? "s" : "") + ".</b>"
+    + '<p style="margin:6px 0 10px;color:#B8C7D4">Enregistrez votre travail : à l’heure dite, les outils se fermeront d’eux-mêmes.</p>'
+    + '<button type="button" style="font:inherit;font-weight:600;padding:8px 16px;border:0;border-radius:5px;background:#FFC900;color:#1B2A3A;cursor:pointer;min-height:44px">J’ai compris</button>';
+  z.hidden = false; z.querySelector("button").onclick = ()=>{ z.hidden = true; };
+}
+setInterval(()=>{
+  if(!plageFin) return;
+  const reste = plageFin - Date.now();
+  if(reste <= 0){ plageFin = 0; const z = document.getElementById("avis-fin"); if(z) z.hidden = true;
+    try{ frame.src = "about:blank"; appview.classList.remove("open"); }catch(e){}
+    accesDemarrer(); return; }
+  const mn = Math.ceil(reste / 60000), seuil = [15, 10, 5].filter(x => mn <= x).pop();
+  if(seuil && !plageVus.has(seuil)){ [15, 10, 5].forEach(x => { if(x >= seuil) plageVus.add(x); }); avisFin(mn); }
+}, 20000);
 function adresseOutil(a){
   const S = ACCES.session;
   if(!a || !a.url || !OUTILS_VERIFIANT.includes(a.id) || !S || !S.jeton || !(S.expire > Date.now())) return a && a.url;
   return a.url.split("#")[0] + "#acces=" + encodeURIComponent(S.jeton);
 }
 function retenirSession(d){
+  if(d && "plage" in d) poserPlage(d.plage);   /* lot 10 */
   const S = ACCES.session;
   ACCES.session = { jeton: d.jeton || (S && S.jeton), expire: d.expire || (S && S.expire), personne: d.personne || (S && S.personne) || {}, contact: d.contact || (S && S.contact) || "" };
   ACCES.droits = d.acces || {}; ACCES.droitsLe = Date.now();
@@ -1103,7 +1143,9 @@ var doubleEtat = null;   /* { actif, exigee } tel que CARNET l'a donné */
 const lirePoste = () => { try{ return localStorage.getItem(CLE_POSTE) || ""; }catch(e){ return ""; } };
 function garderPoste(p){ if(p){ try{ localStorage.setItem(CLE_POSTE, p); }catch(e){} } }
 async function connecter(identifiant, mdp, code){
-  const d = await carnet("p_connexion", Object.assign({identifiant, mdp, deux_facteurs: true, poste: lirePoste()}, {lanceur: true}, code ? {code} : {}));
+  let d;
+  try{ d = await carnet("p_connexion", Object.assign({identifiant, mdp, deux_facteurs: true, poste: lirePoste()}, {lanceur: true}, code ? {code} : {})); }
+  catch(err){ if(err.code === 423 && err.donnees && err.donnees.ferme){ garderPoste(err.donnees.poste); ecranFermeture(err.donnees); return; } throw err; }   /* lot 10 */
   if(d.code_demande){ ecranCode(identifiant, mdp); return; }
   garderPoste(d.poste); if(d.double) doubleEtat = d.double;
   retenirSession(d);
@@ -1189,6 +1231,7 @@ async function accesDemarrer(){
     suiteConnexion();
   }catch(err){
     if(err.code === 401){ oublierSession(); ecranConnexion("Votre connexion n'est plus valable (mot de passe réinitialisé ou expiré) : reconnectez-vous."); return; }
+    if(err.code === 423 && err.donnees && err.donnees.ferme){ ecranFermeture(err.donnees); return; }   /* lot 10 : l'étude est fermée */
     if(ACCES.droitsLe && Date.now() - ACCES.droitsLe < REPLI_MS) entrer();   /* CARNET muet : derniers droits connus, sept jours au plus */
     else { oublierSession(); ecranConnexion("CARNET ne répond pas et vos derniers droits ont plus de sept jours : reconnectez-vous quand le réseau revient."); }
   }
