@@ -1015,6 +1015,9 @@ const HORS_PROFIL = ["radio", "presse", "coffee"];
    ================================================================== */
 const MODE_TEST = /(^|[?&])test\b/.test(location.search.slice(1)) || /\/test(\.html)?$/.test(location.pathname);
 const TEST_APPS = [
+  /* 13/12/2026 — tuile « Découvrir » (arbitrage vocal du 12/12) : lit d'elle-même la liste des outils à l'essai */
+  { id:"decouvrir", name:"Découvrir", tag:"Les outils à l’essai", internal:"decouvrir",
+    icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="39" cy="39" r="22" stroke="#6DD5DC"/><path d="M48 30l-5.5 12.5L30 48l5.5-12.5Z" stroke="#E3CC7A"/><circle cx="39" cy="39" r="2" stroke="#E3CC7A"/></g></svg>' },
   { id:"histo", name:"HISTO", tag:"Filiation cadastrale", url:"https://histo-sand.vercel.app/", external:true,
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="31" y="14" width="16" height="11" rx="2"/><rect x="15" y="52" width="16" height="11" rx="2"/><rect x="47" y="52" width="16" height="11" rx="2"/><path d="M39 25v13M23 52V38h32v14"/></g></svg>' },
   { id:"paint", name:"PAINT", tag:"Coloriser", url:"https://paint-blue.vercel.app/" },
@@ -1290,7 +1293,7 @@ const RT_CRITERES = {ergonomie:"Ergonomie", facilite:"Facilité de prise en main
 const RT_COMM = {bien:"Ce qui fonctionne bien", bloque:"Ce qui bloque ou manque", idee:"Suggestion d’amélioration"};
 const rtEsc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function rtEtoiles(n){ return n ? "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n) : "—"; }
-function retourOuvrir(){
+function retourOuvrir(outilChoisi){
   let z = document.getElementById("retour-test");
   if(!z){
     z = document.createElement("div"); z.id = "retour-test";
@@ -1332,6 +1335,7 @@ function retourOuvrir(){
       try{
         await carnet("t_retour", {jeton: ACCES.session.jeton, outil: choix.outil, notes, commentaires});
         msg.textContent = "Merci, votre retour sur " + RT_OUTILS[choix.outil] + " est enregistré.";
+        testNoter(choix.outil);
         choix.notes = {}; z.querySelectorAll(".rt-et button").forEach(x => x.classList.remove("on")); Object.keys(RT_COMM).forEach(k => { z.querySelector("#rt-" + k).value = ""; });
         retourListe();
       }catch(e){ msg.textContent = e.message || "Envoi impossible, réessayez."; }
@@ -1339,6 +1343,7 @@ function retourOuvrir(){
     };
   }
   z.hidden = false; z.scrollTop = 0; retourListe();
+  if(outilChoisi){ const b = z.querySelector('.rt-outils button[data-o="' + outilChoisi + '"]'); if(b) b.click(); }
 }
 let rtFiltre = "";
 async function retourListe(){
@@ -1351,6 +1356,7 @@ async function retourListe(){
     F.hidden = !d.admin;
     if(d.admin) F.innerHTML = [["", "Tout"]].concat(Object.entries(RT_OUTILS)).map(([k, v]) => '<button type="button" class="rt-s" data-f="' + k + '"' + (k === rtFiltre ? ' style="background:#6DD5DC;color:#0F2238"' : '') + '>' + v + '</button>').join("");
     F.querySelectorAll("button").forEach(b => b.onclick = () => { rtFiltre = b.dataset.f; retourListe(); });
+    if(!d.admin) (d.lignes || []).forEach(x => { if(x.genre !== "ouverture") testNoter(x.outil); });
     const lignes = (d.lignes || []).filter(x => !rtFiltre || x.outil === rtFiltre);
     if(!lignes.length){ L.innerHTML = '<p style="color:#9FB3C6">' + (d.admin ? "Rien au journal pour l’instant." : "Vous n’avez encore envoyé aucun retour.") + '</p>'; return; }
     const date = t => new Date(t).toLocaleString("fr-FR", {day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit"});
@@ -1362,16 +1368,129 @@ async function retourListe(){
   }catch(e){ L.innerHTML = '<p style="color:#E3CC7A">' + rtEsc(e.message || "Journal indisponible.") + '</p>'; }
 }
 
+/* ==================================================================
+   13/12/2026 — FIDAL Test : invitation au retour et tuile « Découvrir » (arbitrages vocaux de JFD du 12/12)
+   1) Au retour dans FIDAL Test après l'essai d'un outil : bandeau discret en bas d'écran, durée annoncée,
+      « Votre avis est important pour nous », boutons « Oui » (ouvre le Retour de test sur cet outil) et
+      « La prochaine fois » ; ne revient plus pour un outil déjà noté par ce testeur.
+   2) Tuile « Découvrir » : lit d'elle-même la liste des outils à l'essai (TEST_APPS) ; pour chacun une phrase,
+      un exemple prêt à copier et, quand elle existera, une courte vidéo (champ « video »).
+   ================================================================== */
+let testDernier = null, testDehors = false;
+const CLE_NOTES_TEST = "fidaltest.notes";
+function testNotes(){ try{ return JSON.parse(localStorage.getItem(CLE_NOTES_TEST) || "[]"); }catch(e){ return []; } }
+function testNoter(id){
+  if(!id) return; const n = testNotes(); if(n.includes(id)) return;
+  n.push(id); try{ localStorage.setItem(CLE_NOTES_TEST, JSON.stringify(n)); }catch(e){}
+}
+function bandeauCacher(){ const b = document.getElementById("bandeau-test"); if(b) b.hidden = true; }
+function bandeauInviter(){
+  const id = testDernier; testDernier = null;
+  if(!MODE_TEST || !id || !RT_OUTILS[id] || testNotes().includes(id)) return;
+  let b = document.getElementById("bandeau-test");
+  if(!b){
+    const st = document.createElement("style");
+    st.textContent = "#bandeau-test{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:2147481000;"
+      + "width:min(640px,calc(100% - 32px));box-sizing:border-box;background:#16283A;color:#E8EFF5;border:1px solid #3E5A78;border-left:4px solid #E3CC7A;"
+      + "border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);font:15px/1.45 system-ui,sans-serif;animation:bt-in .35s ease-out}"
+      + "@keyframes bt-in{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}"
+      + "#bandeau-test p{margin:0 0 10px}#bandeau-test b{color:#6DD5DC}#bandeau-test .bt-b{display:flex;gap:8px;flex-wrap:wrap}"
+      + "#bandeau-test button{font:inherit;font-weight:600;min-height:44px;padding:8px 18px;border-radius:8px;border:0;cursor:pointer}"
+      + "#bandeau-test .bt-oui{background:#E3CC7A;color:#0F2238}#bandeau-test .bt-non{background:#1D3550;color:#E8EFF5}"
+      + "@media (prefers-reduced-motion:reduce){#bandeau-test{animation:none}}";
+    document.head.appendChild(st);
+    b = document.createElement("div"); b.id = "bandeau-test"; b.setAttribute("role", "dialog"); b.setAttribute("aria-live", "polite");
+    document.body.appendChild(b);
+  }
+  b.innerHTML = '<p>Vous venez d’essayer <b>' + rtEsc(RT_OUTILS[id]) + '</b>. Votre avis est important pour nous : une minute suffit.</p>'
+    + '<div class="bt-b"><button type="button" class="bt-oui">Oui</button><button type="button" class="bt-non">La prochaine fois</button></div>';
+  b.querySelector(".bt-oui").onclick = () => { b.hidden = true; retourOuvrir(id); };
+  b.querySelector(".bt-non").onclick = () => { b.hidden = true; };
+  b.hidden = false;
+}
+/* outil ouvert dans un onglet à part (HISTO, VITIS) : l'invitation vient quand le testeur revient sur l'onglet FIDAL Test */
+document.addEventListener("visibilitychange", () => {
+  if(MODE_TEST && document.visibilityState === "visible" && testDernier && testDehors) setTimeout(bandeauInviter, 400);
+});
+
+/* Présentations de la tuile « Découvrir ». Exemples repris des champs des outils eux-mêmes.
+   Pour un outil ajouté à l'essai sans fiche ici, la tuile affiche « Présentation à venir ».
+   video : adresse d'une courte vidéo (30 à 45 s) quand elle existera. */
+const DECOUVRIR = {
+  histo:   { phrase: "Retrace la filiation cadastrale d’une parcelle : divisions, réunions et parcelles d’origine, à partir des données de la DGFiP.",
+             exemple: "Croix — AB 123, AB 124", aide: "la commune, puis les références des parcelles.", video: "" },
+  paint:   { phrase: "Colorise sur un plan les parcelles d’une adresse ou d’une liste de parcelles, prêt à joindre à un dossier.",
+             exemple: "65 Rue de Paris, Lille", aide: "une adresse, ou une liste de parcelles.", video: "" },
+  redpar:  { phrase: "Retrouve au cadastre toutes les parcelles d’une société, à partir de son seul nom.",
+             exemple: "LOGIS METROPOLE", aide: "le nom de la société propriétaire.", video: "" },
+  travaux: { phrase: "Pour chaque parcelle, liste les autorisations d’urbanisme déposées et le bâti recensé.",
+             exemple: "Châtillon-sur-Chalaronne ; ZH ; 44", aide: "une parcelle par ligne : commune, section, numéro.", video: "" },
+  vitis:   { phrase: "Audite le patrimoine viticole d’une société : parcelles, cépages, fermages, valorisation et rapport, en quelques minutes.",
+             exemple: "LASCOMBES", aide: "le nom de la société ou son SIREN.", video: "" }
+};
+function decouvrirOuvrir(){
+  let z = document.getElementById("decouvrir-test");
+  if(!z){
+    z = document.createElement("div"); z.id = "decouvrir-test";
+    const st = document.createElement("style");
+    st.textContent = "#decouvrir-test{position:fixed;inset:0;z-index:2147482000;background:#0F2238;color:#E8EFF5;overflow:auto;font:16px/1.5 system-ui,sans-serif}"
+      + "#decouvrir-test .dc-in{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 40px}"
+      + "#decouvrir-test h2{font-size:24px;margin:8px 0 4px}#decouvrir-test .dc-haut{display:flex;align-items:center;gap:10px}"
+      + "#decouvrir-test button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:0;cursor:pointer}"
+      + "#decouvrir-test .dc-fermer{margin-left:auto;background:#1D3550;color:#E8EFF5}"
+      + "#decouvrir-test .dc-c{background:#16283A;border-radius:12px;padding:16px;margin:14px 0}"
+      + "#decouvrir-test .dc-t{display:flex;align-items:center;gap:12px}#decouvrir-test .dc-t svg{width:44px;height:44px;flex:none}"
+      + "#decouvrir-test .dc-t h3{margin:0;font-size:19px}#decouvrir-test .dc-t small{display:block;color:#9FB3C6;font-weight:400;font-size:14px}"
+      + "#decouvrir-test .dc-p{margin:10px 0}#decouvrir-test .dc-ex{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 12px}"
+      + "#decouvrir-test .dc-ex code{flex:1 1 220px;background:#0F2238;border:1px solid #3E5A78;border-radius:8px;padding:10px 12px;font:15px/1.4 ui-monospace,monospace;color:#E3CC7A;overflow-wrap:anywhere}"
+      + "#decouvrir-test .dc-aide{color:#9FB3C6;font-size:14px;margin:0}#decouvrir-test .dc-copier{background:#1D3550;color:#E8EFF5}"
+      + "#decouvrir-test .dc-ouvrir{background:#6DD5DC;color:#0F2238}#decouvrir-test .dc-v{margin:10px 0;color:#9FB3C6;font-size:14px}"
+      + "#decouvrir-test video{width:100%;border-radius:10px;background:#000;margin:6px 0}";
+    document.head.appendChild(st);
+    document.body.appendChild(z);
+  }
+  const outils = TEST_APPS.filter(a => !a.internal);
+  z.innerHTML = '<div class="dc-in"><div class="dc-haut"><h2>Découvrir</h2><button type="button" class="dc-fermer">Fermer</button></div>'
+    + '<p style="color:#9FB3C6;margin:0">' + outils.length + ' outil' + (outils.length > 1 ? "s" : "") + ' à l’essai. Copiez l’exemple, ouvrez l’outil, collez : vous voyez le résultat en quelques secondes.</p>'
+    + outils.map(a => {
+        const d = DECOUVRIR[a.id];
+        return '<div class="dc-c" data-o="' + a.id + '"><div class="dc-t">' + a.icon + '<h3>' + rtEsc(a.name) + '<small>' + rtEsc(a.tag) + '</small></h3></div>'
+          + (d ? '<p class="dc-p">' + rtEsc(d.phrase) + '</p>'
+              + (d.video ? '<video controls preload="metadata" playsinline src="' + rtEsc(d.video) + '"></video>' : '<p class="dc-v">Courte vidéo de présentation à venir.</p>')
+              + '<p class="dc-aide">Pour un premier essai : ' + rtEsc(d.aide) + '</p>'
+              + '<div class="dc-ex"><code>' + rtEsc(d.exemple) + '</code><button type="button" class="dc-copier">Copier l’exemple</button></div>'
+            : '<p class="dc-p" style="color:#9FB3C6">Présentation à venir.</p>')
+          + '<button type="button" class="dc-ouvrir">Ouvrir ' + rtEsc(a.name) + '</button></div>';
+      }).join("") + '</div>';
+  z.querySelector(".dc-fermer").onclick = () => { z.hidden = true; };
+  z.querySelectorAll(".dc-c").forEach(c => {
+    const a = outils.find(x => x.id === c.dataset.o), cp = c.querySelector(".dc-copier");
+    c.querySelector(".dc-ouvrir").onclick = () => { z.hidden = true; openApp(a); };
+    if(cp) cp.onclick = async () => {
+      const t = DECOUVRIR[a.id].exemple;
+      try{ await navigator.clipboard.writeText(t); }
+      catch(e){ const r = document.createRange(); r.selectNodeContents(c.querySelector("code")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try{ document.execCommand("copy"); }catch(e2){} }
+      cp.textContent = "Copié ✓"; setTimeout(() => { cp.textContent = "Copier l’exemple"; }, 1800);
+    };
+  });
+  z.hidden = false; z.scrollTop = 0;
+}
+
 /* ---- in-app navigation ---- */
 const appview  = document.getElementById("appview");
 const frame    = document.getElementById("appframe");
 const loader   = document.getElementById("loader");
 const fallback = document.getElementById("fallback");
 let current = null, loadTimer = null;
+/* 13/12/2026 — changer l'adresse du cadre SANS ajouter d'étape à l'historique : sinon, à partir du deuxième outil ouvert,
+   le bouton de retour revenait d'abord en arrière DANS le cadre et il fallait appuyer deux fois pour rentrer au lanceur */
+function cadreAller(u){ try{ frame.contentWindow.location.replace(u); }catch(e){ frame.src = u; } }
 
 function openApp(a){
   if(a.internal === "retour"){ retourOuvrir(); return; }
+  if(a.internal === "decouvrir"){ decouvrirOuvrir(); return; }
   if(a.test && ACCES.session && ACCES.session.jeton) carnet("t_ouverture", {jeton: ACCES.session.jeton, outil: a.id}).catch(() => {});
+  if(a.test && !a.internal){ testDernier = a.id; testDehors = !!a.external; bandeauCacher(); }
   /* la page de connexion s'ouvre dans un onglet à part : l'autorisation Google refuse de s'afficher dans un cadre */
   if(a.external){ window.open(adresseOutil(a), "_blank", "noopener"); return; }
   if(a.internal === "radio"){ radioOpen(); return; }
@@ -1381,7 +1500,7 @@ function openApp(a){
   document.getElementById("appSub").textContent   = a.tag;
   loader.classList.remove("hide");
   fallback.classList.remove("show");
-  frame.src = adresseOutil(a);
+  cadreAller(adresseOutil(a));
   appview.classList.add("open");
   history.pushState({app:a.id}, "", "#"+a.id);
 
@@ -1401,13 +1520,14 @@ frame.addEventListener("load", ()=>{
 });
 function goHome(){
   appview.classList.remove("open");
-  setTimeout(()=>{ frame.src="about:blank"; }, 340);
+  if(MODE_TEST && testDernier && !testDehors) setTimeout(bandeauInviter, 400);
+  setTimeout(()=>{ cadreAller("about:blank"); }, 340);
   if(location.hash) history.replaceState(null,"",location.pathname+location.search);
 }
 
 document.getElementById("backBtn").addEventListener("click", ()=>{ history.back(); });
 document.getElementById("reloadBtn").addEventListener("click", ()=>{
-  if(current){ loader.classList.remove("hide"); fallback.classList.remove("show"); frame.src = current.url; }
+  if(current){ loader.classList.remove("hide"); fallback.classList.remove("show"); cadreAller(current.url); }
 });
 document.getElementById("extBtn").addEventListener("click", openExternal);
 document.getElementById("fallbackBtn").addEventListener("click", openExternal);
