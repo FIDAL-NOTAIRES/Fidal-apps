@@ -1078,7 +1078,7 @@ function construireGrille(){
 const CARNET = "https://carnet-ivory.vercel.app/api/carnet";
 const CLE_SESSION = "lanceur-session", CLE_DROITS = "lanceur-droits", CLE_DROITS_LE = "lanceur-droits-le";
 const REPLI_MS = 7 * 24 * 60 * 60 * 1000;
-const OUTILS_VERIFIANT = ["fusion"];   /* outils qui lisent la connexion transmise (« #acces=… »), comme depuis PLATEFORME */
+const OUTILS_VERIFIANT = ["fusion", "histo"];   /* outils qui lisent la connexion transmise (« #acces=… »), comme depuis PLATEFORME ; HISTO depuis le 12/12/2026 (lecture du Drive par son serveur) */
 const ACCES = { session: null, droits: {}, droitsLe: 0 };
 const porte = document.getElementById("porte"), porteForme = document.getElementById("porteForme"), porteTitre = document.getElementById("porteTitre"),
       porteTexte = document.getElementById("porteTexte"), porteChamps = document.getElementById("porteChamps"), porteErreur = document.getElementById("porteErreur"),
