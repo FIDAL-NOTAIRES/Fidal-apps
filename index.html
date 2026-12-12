@@ -1021,6 +1021,9 @@ const TEST_APPS = [
   { id:"redpar", name:"Redpar", tag:"Cadastre", url:"https://redpar-frontend.vercel.app/" },
   { id:"travaux", name:"TRAVAUX", tag:"Autorisations et bâti", url:"https://travaux-two.vercel.app/",
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 60h46"/><path d="M22 60V36l17-12 17 12v24"/><path d="M33 60V46h12v14"/><path d="M50 20l8-6M54 26l9-3"/></g></svg>' },
+  /* 12/12/2026 (JFD, 16 h 31) : VITIS ajouté à la vitrine de FIDAL Test ; il lit la connexion transmise (#acces=…) et vérifie son propre accès dans CARNET */
+  { id:"vitis", name:"VITIS", tag:"Audit viticole", url:"https://vitis-pi.vercel.app/", external:true,
+    icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M39 22v-8M39 16c5-5 12-4 15-1"/><circle cx="31" cy="30" r="6"/><circle cx="47" cy="30" r="6"/><circle cx="39" cy="40" r="6"/><circle cx="27" cy="43" r="6"/><circle cx="51" cy="43" r="6"/><circle cx="33" cy="54" r="6"/><circle cx="45" cy="54" r="6"/><circle cx="39" cy="65" r="6"/></g></svg>' },
   { id:"retour", name:"Retour de test", tag:"Donner mon avis", internal:"retour",
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><path d="M39 15l6.6 13.4 14.8 2.1-10.7 10.4 2.5 14.7L39 48.7l-13.2 6.9 2.5-14.7-10.7-10.4 14.8-2.1Z" fill="none" stroke="#E3CC7A" stroke-width="2.6" stroke-linejoin="round"/><path d="M24 64h30" stroke="#6DD5DC" stroke-width="2.6" stroke-linecap="round"/></svg>' }
 ].map(a => Object.assign({}, a, { test:true, icon: a.icon || (APPS.find(x => x.id === a.id) || {}).icon || "" }));
@@ -1078,7 +1081,7 @@ function construireGrille(){
 const CARNET = "https://carnet-ivory.vercel.app/api/carnet";
 const CLE_SESSION = "lanceur-session", CLE_DROITS = "lanceur-droits", CLE_DROITS_LE = "lanceur-droits-le";
 const REPLI_MS = 7 * 24 * 60 * 60 * 1000;
-const OUTILS_VERIFIANT = ["fusion", "histo"];   /* outils qui lisent la connexion transmise (« #acces=… »), comme depuis PLATEFORME ; HISTO depuis le 12/12/2026 (lecture du Drive par son serveur) */
+const OUTILS_VERIFIANT = ["fusion", "histo", "vitis"];   /* outils qui lisent la connexion transmise (« #acces=… »), comme depuis PLATEFORME ; HISTO depuis le 12/12/2026 (lecture du Drive par son serveur) */
 const ACCES = { session: null, droits: {}, droitsLe: 0 };
 const porte = document.getElementById("porte"), porteForme = document.getElementById("porteForme"), porteTitre = document.getElementById("porteTitre"),
       porteTexte = document.getElementById("porteTexte"), porteChamps = document.getElementById("porteChamps"), porteErreur = document.getElementById("porteErreur"),
@@ -1282,7 +1285,7 @@ async function accesDemarrer(){
 accesDemarrer();
 
 /* ---- FIDAL Test : panneau « Retour de test » ---- */
-const RT_OUTILS = {histo:"HISTO", paint:"PAINT", redpar:"REDPAR", travaux:"TRAVAUX"};
+const RT_OUTILS = {histo:"HISTO", paint:"PAINT", redpar:"REDPAR", travaux:"TRAVAUX", vitis:"VITIS"};
 const RT_CRITERES = {ergonomie:"Ergonomie", facilite:"Facilité de prise en main", rapidite:"Rapidité", fiabilite:"Fiabilité des résultats", utilite:"Utilité au quotidien"};
 const RT_COMM = {bien:"Ce qui fonctionne bien", bloque:"Ce qui bloque ou manque", idee:"Suggestion d’amélioration"};
 const rtEsc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
