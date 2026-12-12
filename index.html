@@ -1005,8 +1005,50 @@ grid.innerHTML = "";
 /* 30/11/2026 — la grille ne montre que les outils ouverts à la personne (profils de CARNET, comme PLATEFORME) ;
    les outils non ouverts sont CACHÉS (arbitrage du 19/11). Hors profil, ouverts à tous : RADIO, PRESSE, COFFEE. */
 const HORS_PROFIL = ["radio", "presse", "coffee"];
+/* ==================================================================
+   12/12/2026 — FIDAL Test (arbitrages vocaux de JFD du 12/12) : le même lanceur, ouvert par fidal-apps.vercel.app/?test
+   (ou /test.html), même connexion CARNET ; réservé aux TESTEURS (colonne « FIDAL Test » du tableau des accès de CARNET,
+   outil « fidaltest ») ; quatre outils à l'essai au lancement (HISTO, PAINT, REDPAR, TRAVAUX) ; chaque ouverture
+   d'outil est notée au journal ; la tuile « Retour de test » recueille une appréciation par étoiles et des commentaires,
+   par appli. Le testeur retrouve ses retours ; l'administrateur général voit le journal complet.
+   ================================================================== */
+const MODE_TEST = /(^|[?&])test\b/.test(location.search.slice(1)) || /\/test(\.html)?$/.test(location.pathname);
+const TEST_APPS = [
+  { id:"histo", name:"HISTO", tag:"Filiation cadastrale", url:"https://histo-sand.vercel.app/", external:true,
+    icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="31" y="14" width="16" height="11" rx="2"/><rect x="15" y="52" width="16" height="11" rx="2"/><rect x="47" y="52" width="16" height="11" rx="2"/><path d="M39 25v13M23 52V38h32v14"/></g></svg>' },
+  { id:"paint", name:"PAINT", tag:"Coloriser", url:"https://paint-blue.vercel.app/" },
+  { id:"redpar", name:"Redpar", tag:"Cadastre", url:"https://redpar-frontend.vercel.app/" },
+  { id:"travaux", name:"TRAVAUX", tag:"Autorisations et bâti", url:"https://travaux-two.vercel.app/",
+    icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 60h46"/><path d="M22 60V36l17-12 17 12v24"/><path d="M33 60V46h12v14"/><path d="M50 20l8-6M54 26l9-3"/></g></svg>' },
+  { id:"retour", name:"Retour de test", tag:"Donner mon avis", internal:"retour",
+    icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><path d="M39 15l6.6 13.4 14.8 2.1-10.7 10.4 2.5 14.7L39 48.7l-13.2 6.9 2.5-14.7-10.7-10.4 14.8-2.1Z" fill="none" stroke="#E3CC7A" stroke-width="2.6" stroke-linejoin="round"/><path d="M24 64h30" stroke="#6DD5DC" stroke-width="2.6" stroke-linecap="round"/></svg>' }
+].map(a => Object.assign({}, a, { test:true, icon: a.icon || (APPS.find(x => x.id === a.id) || {}).icon || "" }));
+if(MODE_TEST){
+  document.title = "FIDAL Test";
+  const w = document.querySelector(".masthead .wordmark");
+  if(w) w.insertAdjacentHTML("beforeend", '<span class="badge-test">TEST</span>');
+  const sl = document.querySelector("#home .section-label"); if(sl) sl.textContent = "À l’essai";
+  const st = document.createElement("style");
+  st.textContent = ".badge-test{margin-left:10px;padding:2px 8px;border-radius:6px;background:#E3CC7A;color:#0F2238;font:700 12px/1.4 system-ui;letter-spacing:.08em;vertical-align:middle}";
+  document.head.appendChild(st);
+}
+function construireGrilleTest(){
+  const ouvert = ((ACCES.droits || {}).fidaltest || 0) > 0;
+  if(!ouvert){
+    if(ACCES.session){ const v = document.createElement("div"); v.className = "vide-grille";
+      v.textContent = "FIDAL Test est réservé aux testeurs désignés. " + (ACCES.session.contact ? "Écrivez à " + ACCES.session.contact + " pour rejoindre les testeurs." : "Demandez à être ajouté aux testeurs.");
+      grid.appendChild(v); }
+    return;
+  }
+  TEST_APPS.forEach(a => {
+    const b = document.createElement("button"); b.className = "app"; b.dataset.app = a.id;
+    b.innerHTML = '<span class="tile" style="--accent-glow:rgba(78,152,160,.15)">' + a.icon + '</span><span class="name">' + a.name + '<small>' + a.tag + '</small></span>';
+    b.addEventListener("click", () => openApp(a)); grid.appendChild(b);
+  });
+}
 function construireGrille(){
   grid.textContent = "";
+  if(MODE_TEST){ construireGrilleTest(); return; }
   const visibles = APPS.filter(a => HORS_PROFIL.includes(a.id) || ((ACCES.droits || {})[a.id] || 0) > 0);
   visibles.forEach(a=>{
   const b = document.createElement("button");
@@ -1238,6 +1280,84 @@ async function accesDemarrer(){
 }
 accesDemarrer();
 
+/* ---- FIDAL Test : panneau « Retour de test » ---- */
+const RT_OUTILS = {histo:"HISTO", paint:"PAINT", redpar:"REDPAR", travaux:"TRAVAUX"};
+const RT_CRITERES = {ergonomie:"Ergonomie", facilite:"Facilité de prise en main", rapidite:"Rapidité", fiabilite:"Fiabilité des résultats", utilite:"Utilité au quotidien"};
+const RT_COMM = {bien:"Ce qui fonctionne bien", bloque:"Ce qui bloque ou manque", idee:"Suggestion d’amélioration"};
+const rtEsc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function rtEtoiles(n){ return n ? "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n) : "—"; }
+function retourOuvrir(){
+  let z = document.getElementById("retour-test");
+  if(!z){
+    z = document.createElement("div"); z.id = "retour-test";
+    const st = document.createElement("style");
+    st.textContent = "#retour-test{position:fixed;inset:0;z-index:2147482000;background:#0F2238;color:#E8EFF5;overflow:auto;font:16px/1.5 system-ui,sans-serif}"
+      + "#retour-test .rt-in{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 40px}"
+      + "#retour-test h2{font-size:24px;margin:8px 0 4px}#retour-test h3{font-size:17px;margin:26px 0 8px;color:#6DD5DC}"
+      + "#retour-test .rt-haut{display:flex;align-items:center;gap:10px}#retour-test .rt-fermer{margin-left:auto}"
+      + "#retour-test button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:0;cursor:pointer}"
+      + "#retour-test .rt-fermer,#retour-test .rt-s{background:#1D3550;color:#E8EFF5}#retour-test .rt-envoyer{background:#E3CC7A;color:#0F2238;width:100%;margin-top:16px}"
+      + "#retour-test .rt-outils{display:flex;flex-wrap:wrap;gap:8px}#retour-test .rt-outils button{background:#1D3550;color:#E8EFF5}#retour-test .rt-outils button[aria-pressed=true]{background:#6DD5DC;color:#0F2238}"
+      + "#retour-test .rt-crit{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid #1D3550}"
+      + "#retour-test .rt-et button{background:none;color:#3E5A78;font-size:30px;min-height:44px;min-width:40px;padding:0 2px;line-height:1}#retour-test .rt-et button.on{color:#E3CC7A}"
+      + "#retour-test label{display:block;margin:14px 0 4px;font-weight:600}#retour-test textarea{width:100%;box-sizing:border-box;min-height:80px;font:16px/1.45 system-ui;padding:10px;border-radius:8px;border:1px solid #3E5A78;background:#16283A;color:#E8EFF5}"
+      + "#retour-test .rt-msg{min-height:22px;margin-top:8px;color:#E3CC7A}#retour-test .rt-l{background:#16283A;border-radius:10px;padding:12px;margin:8px 0}#retour-test .rt-l small{color:#9FB3C6}"
+      + "#retour-test .rt-l .et{color:#E3CC7A;letter-spacing:1px}#retour-test .rt-l p{margin:6px 0 0}#retour-test .rt-filtre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}#retour-test .rt-filtre button{min-height:36px;padding:4px 12px}";
+    document.head.appendChild(st);
+    z.innerHTML = '<div class="rt-in"><div class="rt-haut"><h2>Retour de test</h2><button type="button" class="rt-fermer">Fermer</button></div>'
+      + '<p style="color:#9FB3C6;margin:0">Choisissez l’outil essayé, notez-le de 1 à 5 étoiles sur chaque critère, puis commentez.</p>'
+      + '<h3>Outil essayé</h3><div class="rt-outils">' + Object.entries(RT_OUTILS).map(([k, v]) => '<button type="button" data-o="' + k + '" aria-pressed="false">' + v + '</button>').join("") + '</div>'
+      + '<h3>Appréciation</h3>' + Object.entries(RT_CRITERES).map(([k, v]) => '<div class="rt-crit"><span>' + v + '</span><span class="rt-et" data-c="' + k + '">' + [1,2,3,4,5].map(n => '<button type="button" data-n="' + n + '" aria-label="' + n + ' étoile' + (n > 1 ? "s" : "") + '">★</button>').join("") + '</span></div>').join("")
+      + '<h3>Commentaires</h3>' + Object.entries(RT_COMM).map(([k, v]) => '<label for="rt-' + k + '">' + v + '</label><textarea id="rt-' + k + '" maxlength="2000"></textarea>').join("")
+      + '<button type="button" class="rt-envoyer">Envoyer mon retour</button><div class="rt-msg" role="status"></div>'
+      + '<h3 class="rt-titre-liste">Mes retours</h3><div class="rt-filtre" hidden></div><div class="rt-liste"></div></div>';
+    document.body.appendChild(z);
+    const choix = {outil: null, notes: {}};
+    z.querySelector(".rt-fermer").onclick = () => { z.hidden = true; };
+    z.querySelectorAll(".rt-outils button").forEach(b => b.onclick = () => { choix.outil = b.dataset.o; z.querySelectorAll(".rt-outils button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); });
+    z.querySelectorAll(".rt-et").forEach(g => g.querySelectorAll("button").forEach(b => b.onclick = () => {
+      const n = Number(b.dataset.n), c = g.dataset.c; choix.notes[c] = choix.notes[c] === n ? 0 : n;
+      g.querySelectorAll("button").forEach(x => x.classList.toggle("on", Number(x.dataset.n) <= (choix.notes[c] || 0))); }));
+    z.querySelector(".rt-envoyer").onclick = async () => {
+      const msg = z.querySelector(".rt-msg"), btn = z.querySelector(".rt-envoyer");
+      if(!choix.outil){ msg.textContent = "Choisissez d’abord l’outil essayé."; return; }
+      const notes = {}; Object.entries(choix.notes).forEach(([k, v]) => { if(v) notes[k] = v; });
+      const commentaires = {}; Object.keys(RT_COMM).forEach(k => { const v = z.querySelector("#rt-" + k).value.trim(); if(v) commentaires[k] = v; });
+      if(!Object.keys(notes).length && !Object.keys(commentaires).length){ msg.textContent = "Donnez au moins une note ou un commentaire."; return; }
+      btn.disabled = true; msg.textContent = "Envoi…";
+      try{
+        await carnet("t_retour", {jeton: ACCES.session.jeton, outil: choix.outil, notes, commentaires});
+        msg.textContent = "Merci, votre retour sur " + RT_OUTILS[choix.outil] + " est enregistré.";
+        choix.notes = {}; z.querySelectorAll(".rt-et button").forEach(x => x.classList.remove("on")); Object.keys(RT_COMM).forEach(k => { z.querySelector("#rt-" + k).value = ""; });
+        retourListe();
+      }catch(e){ msg.textContent = e.message || "Envoi impossible, réessayez."; }
+      btn.disabled = false;
+    };
+  }
+  z.hidden = false; z.scrollTop = 0; retourListe();
+}
+let rtFiltre = "";
+async function retourListe(){
+  const z = document.getElementById("retour-test"); if(!z) return;
+  const L = z.querySelector(".rt-liste"), F = z.querySelector(".rt-filtre");
+  L.innerHTML = '<p style="color:#9FB3C6">Chargement…</p>';
+  try{
+    const d = await carnet("t_journal", {jeton: ACCES.session.jeton});
+    z.querySelector(".rt-titre-liste").textContent = d.admin ? "Journal complet (retours et ouvertures)" : "Mes retours";
+    F.hidden = !d.admin;
+    if(d.admin) F.innerHTML = [["", "Tout"]].concat(Object.entries(RT_OUTILS)).map(([k, v]) => '<button type="button" class="rt-s" data-f="' + k + '"' + (k === rtFiltre ? ' style="background:#6DD5DC;color:#0F2238"' : '') + '>' + v + '</button>').join("");
+    F.querySelectorAll("button").forEach(b => b.onclick = () => { rtFiltre = b.dataset.f; retourListe(); });
+    const lignes = (d.lignes || []).filter(x => !rtFiltre || x.outil === rtFiltre);
+    if(!lignes.length){ L.innerHTML = '<p style="color:#9FB3C6">' + (d.admin ? "Rien au journal pour l’instant." : "Vous n’avez encore envoyé aucun retour.") + '</p>'; return; }
+    const date = t => new Date(t).toLocaleString("fr-FR", {day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit"});
+    L.innerHTML = lignes.map(x => x.genre === "ouverture"
+      ? '<div class="rt-l"><small>' + rtEsc(date(x.le)) + ' — ' + rtEsc(x.testeur) + '</small><p>A ouvert <b>' + rtEsc(x.nom_outil) + '</b></p></div>'
+      : '<div class="rt-l"><small>' + rtEsc(date(x.le)) + (d.admin ? ' — ' + rtEsc(x.testeur) : '') + '</small><p><b>' + rtEsc(x.nom_outil) + '</b></p>'
+        + Object.entries(RT_CRITERES).filter(([k]) => x.notes && x.notes[k]).map(([k, v]) => '<p>' + v + ' : <span class="et">' + rtEtoiles(x.notes[k]) + '</span></p>').join("")
+        + Object.entries(RT_COMM).filter(([k]) => x.commentaires && x.commentaires[k]).map(([k, v]) => '<p><i>' + v + ' :</i> ' + rtEsc(x.commentaires[k]) + '</p>').join("") + '</div>').join("");
+  }catch(e){ L.innerHTML = '<p style="color:#E3CC7A">' + rtEsc(e.message || "Journal indisponible.") + '</p>'; }
+}
+
 /* ---- in-app navigation ---- */
 const appview  = document.getElementById("appview");
 const frame    = document.getElementById("appframe");
@@ -1246,6 +1366,8 @@ const fallback = document.getElementById("fallback");
 let current = null, loadTimer = null;
 
 function openApp(a){
+  if(a.internal === "retour"){ retourOuvrir(); return; }
+  if(a.test && ACCES.session && ACCES.session.jeton) carnet("t_ouverture", {jeton: ACCES.session.jeton, outil: a.id}).catch(() => {});
   /* la page de connexion s'ouvre dans un onglet à part : l'autorisation Google refuse de s'afficher dans un cadre */
   if(a.external){ window.open(adresseOutil(a), "_blank", "noopener"); return; }
   if(a.internal === "radio"){ radioOpen(); return; }
