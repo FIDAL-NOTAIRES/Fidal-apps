@@ -39,6 +39,11 @@
   }
   /* 13/12/2026 — FIDAL Test : palette verte */
   html.mode-test{--navy:#072A1A; --navy-2:#03150D; --navy-soft:#0C3D27;}
+  /* 13/12/2026 — FIDAL Test : tuiles et fenêtres en vert aussi */
+  html.mode-test .tile{background:linear-gradient(155deg,#17553C 0%, #0C3D27 55%, #082E1C 100%);}
+  html.mode-test #sheet .card{background:#0C3323;}
+  html.mode-test .dselect option{background:#0C3323;}
+  @media (min-width:480px) and (min-height:760px){html.mode-test body{background:#020D08;background-image:radial-gradient(60% 60% at 50% 30%, #062216 0%, #020D08 70%);}}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   /* 30/11/2026 — connexion CARNET (mêmes initiales et mot de passe que PLATEFORME) */
   #porte{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:24px;
