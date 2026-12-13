@@ -1426,15 +1426,21 @@ document.addEventListener("visibilitychange", () => {
    video : adresse d'une courte vidéo (30 à 45 s) quand elle existera. */
 const DECOUVRIR = {
   histo:   { phrase: "Retrace la filiation cadastrale d’une parcelle : divisions, réunions et parcelles d’origine, à partir des données de la DGFiP.",
-             exemple: "Croix — AB 123, AB 124", aide: "la commune, puis les références des parcelles.", video: "" },
+             champs: [ { ou: "Champ « Commune » : tapez-la et choisissez-la dans la liste", v: "Croix" },
+                       { ou: "Champ « Références »", v: "AB 123, AB 124" } ],
+             aide: "restez sur l’onglet « Référence cadastrale » ; deux champs à remplir.", video: "" },
   paint:   { phrase: "Colorise sur un plan les parcelles d’une adresse ou d’une liste de parcelles, prêt à joindre à un dossier.",
-             exemple: "65 Rue de Paris, Lille", aide: "une adresse, ou une liste de parcelles.", video: "" },
+             champs: [ { ou: "Champ « Adresse »", v: "65 Rue de Paris, Lille" } ],
+             aide: "une adresse, ou une liste de parcelles.", video: "" },
   redpar:  { phrase: "Retrouve au cadastre toutes les parcelles d’une société, à partir de son seul nom.",
-             exemple: "LOGIS METROPOLE", aide: "le nom de la société propriétaire.", video: "" },
+             champs: [ { ou: "Champ du nom de la société", v: "LOGIS METROPOLE" } ],
+             aide: "le nom de la société propriétaire.", video: "" },
   travaux: { phrase: "Pour chaque parcelle, liste les autorisations d’urbanisme déposées et le bâti recensé.",
-             exemple: "Châtillon-sur-Chalaronne ; ZH ; 44", aide: "une parcelle par ligne : commune, section, numéro.", video: "" },
+             champs: [ { ou: "Cadre 2 « Ou coller / glisser une liste » (pas le champ Commune du haut)", v: "Châtillon-sur-Chalaronne ; ZH ; 44" } ],
+             aide: "une parcelle par ligne : commune, section, numéro, le tout collé d’un coup dans le cadre 2.", video: "" },
   vitis:   { phrase: "Audite le patrimoine viticole d’une société : parcelles, cépages, fermages, valorisation et rapport, en quelques minutes.",
-             exemple: "LASCOMBES", aide: "le nom de la société ou son SIREN.", video: "" }
+             champs: [ { ou: "Champ « Nom de la société ou SIREN »", v: "LASCOMBES" } ],
+             aide: "le nom de la société ou son SIREN.", video: "" }
 };
 function decouvrirOuvrir(){
   let z = document.getElementById("decouvrir-test");
@@ -1451,7 +1457,7 @@ function decouvrirOuvrir(){
       + "#decouvrir-test .dc-t h3{margin:0;font-size:19px}#decouvrir-test .dc-t small{display:block;color:#A6C7B5;font-weight:400;font-size:14px}"
       + "#decouvrir-test .dc-p{margin:10px 0}#decouvrir-test .dc-ex{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 12px}"
       + "#decouvrir-test .dc-ex code{flex:1 1 220px;background:#072A1A;border:1px solid #2F6349;border-radius:8px;padding:10px 12px;font:15px/1.4 ui-monospace,monospace;color:#E3CC7A;overflow-wrap:anywhere}"
-      + "#decouvrir-test .dc-aide{color:#A6C7B5;font-size:14px;margin:0}#decouvrir-test .dc-copier{background:#0C3D27;color:#E8EFF5}"
+      + "#decouvrir-test .dc-ou{margin:10px 0 0;font-size:14px;font-weight:600;color:#E8EFF5}#decouvrir-test .dc-ou + .dc-ex{margin-top:6px}#decouvrir-test .dc-aide{color:#A6C7B5;font-size:14px;margin:0}#decouvrir-test .dc-copier{background:#0C3D27;color:#E8EFF5}"
       + "#decouvrir-test .dc-ouvrir{background:#6DD5DC;color:#072A1A}#decouvrir-test .dc-v{margin:10px 0;color:#A6C7B5;font-size:14px}"
       + "#decouvrir-test video{width:100%;border-radius:10px;background:#000;margin:6px 0}";
     document.head.appendChild(st);
@@ -1459,27 +1465,30 @@ function decouvrirOuvrir(){
   }
   const outils = TEST_APPS.filter(a => !a.internal);
   z.innerHTML = '<div class="dc-in"><div class="dc-haut"><h2>Découvrir</h2><button type="button" class="dc-fermer">Fermer</button></div>'
-    + '<p style="color:#9FB3C6;margin:0">' + outils.length + ' outil' + (outils.length > 1 ? "s" : "") + ' à l’essai. Copiez l’exemple, ouvrez l’outil, collez : vous voyez le résultat en quelques secondes.</p>'
+    + '<p style="color:#9FB3C6;margin:0">' + outils.length + ' outil' + (outils.length > 1 ? "s" : "") + ' à l’essai. Chaque morceau d’exemple se copie à part, avec le champ où le coller : copiez, ouvrez l’outil, collez au bon endroit.</p>'
     + outils.map(a => {
         const d = DECOUVRIR[a.id];
         return '<div class="dc-c" data-o="' + a.id + '"><div class="dc-t">' + a.icon + '<h3>' + rtEsc(a.name) + '<small>' + rtEsc(a.tag) + '</small></h3></div>'
           + (d ? '<p class="dc-p">' + rtEsc(d.phrase) + '</p>'
               + (d.video ? '<video controls preload="metadata" playsinline src="' + rtEsc(d.video) + '"></video>' : '<p class="dc-v">Courte vidéo de présentation à venir.</p>')
               + '<p class="dc-aide">Pour un premier essai : ' + rtEsc(d.aide) + '</p>'
-              + '<div class="dc-ex"><code>' + rtEsc(d.exemple) + '</code><button type="button" class="dc-copier">Copier l’exemple</button></div>'
+              + (d.champs || []).map((ch, i) => '<p class="dc-ou">' + ((d.champs.length > 1) ? (i + 1) + '. ' : '') + rtEsc(ch.ou) + '</p>'
+                  + '<div class="dc-ex"><code>' + rtEsc(ch.v) + '</code><button type="button" class="dc-copier" data-i="' + i + '">Copier</button></div>').join("")
             : '<p class="dc-p" style="color:#9FB3C6">Présentation à venir.</p>')
           + '<button type="button" class="dc-ouvrir">Ouvrir ' + rtEsc(a.name) + '</button></div>';
       }).join("") + '</div>';
   z.querySelector(".dc-fermer").onclick = () => { z.hidden = true; };
   z.querySelectorAll(".dc-c").forEach(c => {
-    const a = outils.find(x => x.id === c.dataset.o), cp = c.querySelector(".dc-copier");
+    const a = outils.find(x => x.id === c.dataset.o);
     c.querySelector(".dc-ouvrir").onclick = () => { z.hidden = true; openApp(a); };
-    if(cp) cp.onclick = async () => {
-      const t = DECOUVRIR[a.id].exemple;
+    /* 13/12/2026 — un bouton Copier par morceau d'exemple (chaque morceau va dans son champ) */
+    c.querySelectorAll(".dc-copier").forEach(cp => { cp.onclick = async () => {
+      const t = DECOUVRIR[a.id].champs[+cp.dataset.i].v;
       try{ await navigator.clipboard.writeText(t); }
-      catch(e){ const r = document.createRange(); r.selectNodeContents(c.querySelector("code")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try{ document.execCommand("copy"); }catch(e2){} }
-      cp.textContent = "Copié ✓"; setTimeout(() => { cp.textContent = "Copier l’exemple"; }, 1800);
-    };
+      catch(e){ const r = document.createRange(); r.selectNodeContents(cp.parentNode.querySelector("code")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try{ document.execCommand("copy"); }catch(e2){} }
+      c.querySelectorAll(".dc-copier").forEach(x => { x.textContent = "Copier"; });
+      cp.textContent = "Copié ✓"; setTimeout(() => { cp.textContent = "Copier"; }, 4000);
+    }; });
   });
   z.hidden = false; z.scrollTop = 0;
 }
