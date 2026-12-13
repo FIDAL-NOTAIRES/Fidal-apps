@@ -40,6 +40,7 @@
   /* 13/12/2026 — FIDAL Test : palette verte */
   html.mode-test{--navy:#072A1A; --navy-2:#03150D; --navy-soft:#0C3D27;}
   /* 13/12/2026 — FIDAL Test : tuiles et fenêtres en vert aussi */
+  html.mode-test .grid .app.seule{grid-column:1/-1;justify-self:start;width:calc((100% - 28px)/3);}
   html.mode-test .tile{background:linear-gradient(155deg,#17553C 0%, #0C3D27 55%, #082E1C 100%);}
   html.mode-test #sheet .card{background:#0C3323;}
   html.mode-test .dselect option{background:#0C3323;}
@@ -1056,7 +1057,8 @@ function construireGrilleTest(){
     return;
   }
   TEST_APPS.forEach(a => {
-    const b = document.createElement("button"); b.className = "app"; b.dataset.app = a.id;
+    /* 13/12/2026 (JFD) : Découvrir seule sur sa ligne, les outils en dessous, Retour de test seule sur la dernière ligne */
+    const b = document.createElement("button"); b.className = "app" + (a.internal === "decouvrir" || a.internal === "retour" ? " seule" : ""); b.dataset.app = a.id;
     b.innerHTML = '<span class="tile" style="--accent-glow:rgba(78,152,160,.15)">' + a.icon + '</span><span class="name">' + a.name + '<small>' + a.tag + '</small></span>';
     b.addEventListener("click", () => openApp(a)); grid.appendChild(b);
   });
