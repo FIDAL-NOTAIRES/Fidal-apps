@@ -1426,20 +1426,20 @@ document.addEventListener("visibilitychange", () => {
    video : adresse d'une courte vidéo (30 à 45 s) quand elle existera. */
 const DECOUVRIR = {
   histo:   { phrase: "Retrace la filiation cadastrale d’une parcelle : divisions, réunions et parcelles d’origine, à partir des données de la DGFiP.",
-             champs: [ { ou: "Champ « Commune » : tapez-la et choisissez-la dans la liste", v: "Croix" },
-                       { ou: "Champ « Références »", v: "AB 123, AB 124" } ],
+             champs: [ { id: "commune", ou: "Champ « Commune » : tapez-la et choisissez-la dans la liste", v: "Croix" },
+                       { id: "refs", ou: "Champ « Références »", v: "AB 123, AB 124" } ],
              aide: "restez sur l’onglet « Référence cadastrale » ; deux champs à remplir.", video: "" },
   paint:   { phrase: "Colorise sur un plan les parcelles d’une adresse ou d’une liste de parcelles, prêt à joindre à un dossier.",
-             champs: [ { ou: "Champ « Adresse »", v: "65 Rue de Paris, Lille" } ],
+             champs: [ { id: "g_adr_nom", ou: "Champ « Adresse »", v: "65 Rue de Paris, Lille" } ],
              aide: "une adresse, ou une liste de parcelles.", video: "" },
   redpar:  { phrase: "Retrouve au cadastre toutes les parcelles d’une société, à partir de son seul nom.",
-             champs: [ { ou: "Champ du nom de la société", v: "LOGIS METROPOLE" } ],
+             champs: [ { id: "societe", ou: "Champ du nom de la société", v: "LOGIS METROPOLE" } ],
              aide: "le nom de la société propriétaire.", video: "" },
   travaux: { phrase: "Pour chaque parcelle, liste les autorisations d’urbanisme déposées et le bâti recensé.",
-             champs: [ { ou: "Cadre 2 « Ou coller / glisser une liste » (pas le champ Commune du haut)", v: "Châtillon-sur-Chalaronne ; ZH ; 44" } ],
+             champs: [ { id: "colle", ou: "Cadre 2 « Ou coller / glisser une liste » (pas le champ Commune du haut)", v: "Châtillon-sur-Chalaronne ; ZH ; 44" } ],
              aide: "une parcelle par ligne : commune, section, numéro, le tout collé d’un coup dans le cadre 2.", video: "" },
   vitis:   { phrase: "Audite le patrimoine viticole d’une société : parcelles, cépages, fermages, valorisation et rapport, en quelques minutes.",
-             champs: [ { ou: "Champ « Nom de la société ou SIREN »", v: "LASCOMBES" } ],
+             champs: [ { id: "q", ou: "Champ « Nom de la société ou SIREN »", v: "LASCOMBES" } ],
              aide: "le nom de la société ou son SIREN.", video: "" }
 };
 function decouvrirOuvrir(){
@@ -1457,7 +1457,7 @@ function decouvrirOuvrir(){
       + "#decouvrir-test .dc-t h3{margin:0;font-size:19px}#decouvrir-test .dc-t small{display:block;color:#A6C7B5;font-weight:400;font-size:14px}"
       + "#decouvrir-test .dc-p{margin:10px 0}#decouvrir-test .dc-ex{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 12px}"
       + "#decouvrir-test .dc-ex code{flex:1 1 220px;background:#072A1A;border:1px solid #2F6349;border-radius:8px;padding:10px 12px;font:15px/1.4 ui-monospace,monospace;color:#E3CC7A;overflow-wrap:anywhere}"
-      + "#decouvrir-test .dc-ou{margin:10px 0 0;font-size:14px;font-weight:600;color:#E8EFF5}#decouvrir-test .dc-ou + .dc-ex{margin-top:6px}#decouvrir-test .dc-aide{color:#A6C7B5;font-size:14px;margin:0}#decouvrir-test .dc-copier{background:#0C3D27;color:#E8EFF5}"
+      + "#decouvrir-test .dc-essayer{background:#E3CC7A;color:#072A1A;margin:4px 8px 0 0}#decouvrir-test .dc-ouvrir.dc-second{background:transparent;color:#E8EFF5;border:1px solid #2F6349}#decouvrir-test .dc-ou{margin:10px 0 0;font-size:14px;font-weight:600;color:#E8EFF5}#decouvrir-test .dc-ou + .dc-ex{margin-top:6px}#decouvrir-test .dc-aide{color:#A6C7B5;font-size:14px;margin:0}#decouvrir-test .dc-copier{background:#0C3D27;color:#E8EFF5}"
       + "#decouvrir-test .dc-ouvrir{background:#6DD5DC;color:#072A1A}#decouvrir-test .dc-v{margin:10px 0;color:#A6C7B5;font-size:14px}"
       + "#decouvrir-test video{width:100%;border-radius:10px;background:#000;margin:6px 0}";
     document.head.appendChild(st);
@@ -1465,7 +1465,7 @@ function decouvrirOuvrir(){
   }
   const outils = TEST_APPS.filter(a => !a.internal);
   z.innerHTML = '<div class="dc-in"><div class="dc-haut"><h2>Découvrir</h2><button type="button" class="dc-fermer">Fermer</button></div>'
-    + '<p style="color:#9FB3C6;margin:0">' + outils.length + ' outil' + (outils.length > 1 ? "s" : "") + ' à l’essai. Chaque morceau d’exemple se copie à part, avec le champ où le coller : copiez, ouvrez l’outil, collez au bon endroit.</p>'
+    + '<p style="color:#9FB3C6;margin:0">' + outils.length + ' outil' + (outils.length > 1 ? "s" : "") + ' à l’essai. « Essayer avec ces valeurs » ouvre l’outil avec l’exemple déjà en place. Chaque morceau peut aussi se copier à part.</p>'
     + outils.map(a => {
         const d = DECOUVRIR[a.id];
         return '<div class="dc-c" data-o="' + a.id + '"><div class="dc-t">' + a.icon + '<h3>' + rtEsc(a.name) + '<small>' + rtEsc(a.tag) + '</small></h3></div>'
@@ -1475,12 +1475,16 @@ function decouvrirOuvrir(){
               + (d.champs || []).map((ch, i) => '<p class="dc-ou">' + ((d.champs.length > 1) ? (i + 1) + '. ' : '') + rtEsc(ch.ou) + '</p>'
                   + '<div class="dc-ex"><code>' + rtEsc(ch.v) + '</code><button type="button" class="dc-copier" data-i="' + i + '">Copier</button></div>').join("")
             : '<p class="dc-p" style="color:#9FB3C6">Présentation à venir.</p>')
-          + '<button type="button" class="dc-ouvrir">Ouvrir ' + rtEsc(a.name) + '</button></div>';
+          + ((d && d.champs && d.champs.length) ? '<button type="button" class="dc-essayer">Essayer avec ces valeurs dans ' + rtEsc(a.name) + '</button>' : '')
+          + '<button type="button" class="dc-ouvrir' + ((d && d.champs && d.champs.length) ? ' dc-second' : '') + '">Ouvrir ' + rtEsc(a.name) + (d && d.champs && d.champs.length ? ' vide' : '') + '</button></div>';
       }).join("") + '</div>';
   z.querySelector(".dc-fermer").onclick = () => { z.hidden = true; };
   z.querySelectorAll(".dc-c").forEach(c => {
     const a = outils.find(x => x.id === c.dataset.o);
     c.querySelector(".dc-ouvrir").onclick = () => { z.hidden = true; openApp(a); };
+    /* 13/12/2026 — « Essayer avec ces valeurs » : l'outil s'ouvre avec l'exemple déjà posé dans ses champs (?essai=) */
+    const es = c.querySelector(".dc-essayer");
+    if(es) es.onclick = () => { const v = {}; DECOUVRIR[a.id].champs.forEach(ch => { if(ch.id) v[ch.id] = ch.v; }); z.hidden = true; openApp(a, v); };
     /* 13/12/2026 — un bouton Copier par morceau d'exemple (chaque morceau va dans son champ) */
     c.querySelectorAll(".dc-copier").forEach(cp => { cp.onclick = async () => {
       const t = DECOUVRIR[a.id].champs[+cp.dataset.i].v;
@@ -1503,13 +1507,19 @@ let current = null, loadTimer = null;
    le bouton de retour revenait d'abord en arrière DANS le cadre et il fallait appuyer deux fois pour rentrer au lanceur */
 function cadreAller(u){ try{ frame.contentWindow.location.replace(u); }catch(e){ frame.src = u; } }
 
-function openApp(a){
+/* 13/12/2026 — adresse d'un outil avec des valeurs d'exemple (avant le jeton de connexion, qui reste dans le fragment) */
+function adresseEssai(a, essai){
+  const u = adresseOutil(a); if(!essai || !u) return u;
+  const k = u.indexOf("#"), base = k < 0 ? u : u.slice(0, k), frag = k < 0 ? "" : u.slice(k);
+  return base + (base.includes("?") ? "&" : "?") + "essai=" + encodeURIComponent(JSON.stringify(essai)) + frag;
+}
+function openApp(a, essai){
   if(a.internal === "retour"){ retourOuvrir(); return; }
   if(a.internal === "decouvrir"){ decouvrirOuvrir(); return; }
   if(a.test && ACCES.session && ACCES.session.jeton) carnet("t_ouverture", {jeton: ACCES.session.jeton, outil: a.id}).catch(() => {});
   if(a.test && !a.internal){ testDernier = a.id; testDehors = !!a.external; bandeauCacher(); }
   /* la page de connexion s'ouvre dans un onglet à part : l'autorisation Google refuse de s'afficher dans un cadre */
-  if(a.external){ window.open(adresseOutil(a), "_blank", "noopener"); return; }
+  if(a.external){ window.open(adresseEssai(a, essai), "_blank", "noopener"); return; }
   if(a.internal === "radio"){ radioOpen(); return; }
   if(a.internal === "presse"){ presseOpen(); return; }
   current = a;
@@ -1517,7 +1527,7 @@ function openApp(a){
   document.getElementById("appSub").textContent   = a.tag;
   loader.classList.remove("hide");
   fallback.classList.remove("show");
-  cadreAller(adresseOutil(a));
+  cadreAller(adresseEssai(a, essai));
   appview.classList.add("open");
   history.pushState({app:a.id}, "", "#"+a.id);
 
