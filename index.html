@@ -49,6 +49,25 @@
   html.mode-test #sheet .card{background:#0C3323;}
   html.mode-test .dselect option{background:#0C3323;}
   @media (min-width:480px) and (min-height:760px){html.mode-test body{background:#020D08;background-image:radial-gradient(60% 60% at 50% 30%, #062216 0%, #020D08 70%);}}
+  /* 14/12/2026 — JFD : « dans FIDAL Test, quand je suis au PC, il me faut une vue PC, pas une reconstitution de téléphone ».
+     Sur ordinateur (écran large, souris), le mode test occupe toute la fenêtre : plus de cadre de téléphone ni de barre d'état,
+     contenu centré sur 1 100 px, six tuiles par ligne, tuiles plus grandes ; un outil ouvert prend toute la fenêtre. */
+  @media (min-width:1024px) and (pointer:fine){
+    html.mode-test body{display:block;background:#03150D;background-image:none;}
+    html.mode-test #device{max-width:none;max-height:none;width:100%;height:100%;border-radius:0;box-shadow:none;}
+    html.mode-test .statusbar,html.mode-test .home-indicator{display:none;}
+    html.mode-test .home-scroll{padding:0 32px 40px;}
+    html.mode-test .home-scroll>*{max-width:1100px;margin-left:auto;margin-right:auto;}
+    html.mode-test .masthead{margin-top:28px;padding:20px 26px 8px;}
+    html.mode-test .qui-bar{margin:0 auto 8px;padding:0 26px;}
+    html.mode-test .grid{grid-template-columns:repeat(6,1fr);gap:34px 20px;}
+    html.mode-test .grid .app.seule{width:calc((100% - 100px)/6);}
+    html.mode-test .tile{width:104px;height:104px;border-radius:26px;}
+    html.mode-test .tile svg{width:86px;height:86px;}
+    html.mode-test .app .name{font-size:13px;}
+    html.mode-test .app:hover .tile{transform:translateY(-3px);}
+    html.mode-test #sheet .card{left:0;right:0;width:560px;margin:0 auto;bottom:40px;}
+  }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   /* 30/11/2026 — connexion CARNET (mêmes initiales et mot de passe que PLATEFORME) */
   #porte{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:24px;
