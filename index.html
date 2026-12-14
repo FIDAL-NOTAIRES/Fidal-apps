@@ -68,6 +68,9 @@
     html.mode-test .app:hover .tile{transform:translateY(-3px);}
     html.mode-test #sheet .card{left:0;right:0;width:560px;margin:0 auto;bottom:40px;}
   }
+  /* 14/12/2026 — retour au sommaire : en mode test, la flèche de la barre de l'outil porte le mot « Sommaire » */
+  html.mode-test #backBtn{display:flex;align-items:center;gap:2px;padding:0 12px 0 6px;border:1px solid rgba(227,204,122,.55);border-radius:999px;height:36px;}
+  html.mode-test #backBtn::after{content:"Sommaire";font-size:13px;font-weight:600;letter-spacing:.3px;}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   /* 30/11/2026 — connexion CARNET (mêmes initiales et mot de passe que PLATEFORME) */
   #porte{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:24px;
@@ -1550,6 +1553,12 @@ let current = null, loadTimer = null;
 function cadreAller(u){ try{ frame.contentWindow.location.replace(u); }catch(e){ frame.src = u; } }
 
 /* 13/12/2026 — adresse d'un outil avec des valeurs d'exemple (avant le jeton de connexion, qui reste dans le fragment) */
+/* 14/12/2026 — retour au sommaire : un outil ouvert à part depuis FIDAL Test reçoit « depuis=fidaltest » (avant le fragment #acces=)
+   et affiche alors son bouton « ← FIDAL Test ». */
+function marqueTest(u){
+  if(!u) return u; const k = u.indexOf("#"), base = k < 0 ? u : u.slice(0, k), frag = k < 0 ? "" : u.slice(k);
+  return base + (base.includes("?") ? "&" : "?") + "depuis=fidaltest" + frag;
+}
 function adresseEssai(a, essai){
   const u = adresseOutil(a); if(!essai || !u) return u;
   const k = u.indexOf("#"), base = k < 0 ? u : u.slice(0, k), frag = k < 0 ? "" : u.slice(k);
@@ -1580,7 +1589,7 @@ function openApp(a, essai){
   /* la page de connexion s'ouvre dans un onglet à part : l'autorisation Google refuse de s'afficher dans un cadre */
   /* 13/12/2026 : en mode test, l'onglet à part garde le lien avec FIDAL Test (sans « noopener ») pour pouvoir
      lui signaler ses erreurs (voir « erreurs notées au journal ») ; hors test, inchangé. */
-  if(a.external){ window.open(adresseEssai(a, essai), "_blank", a.test ? "" : "noopener"); return; }
+  if(a.external){ window.open(a.test ? marqueTest(adresseEssai(a, essai)) : adresseEssai(a, essai), "_blank", a.test ? "" : "noopener"); return; }
   if(a.internal === "radio"){ radioOpen(); return; }
   if(a.internal === "presse"){ presseOpen(); return; }
   current = a;
