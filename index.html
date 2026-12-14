@@ -1434,7 +1434,8 @@ async function retourListe(){
       « Votre avis est important pour nous », boutons « Oui » (ouvre le Retour de test sur cet outil) et
       « La prochaine fois » ; ne revient plus pour un outil déjà noté par ce testeur.
    2) Tuile « Découvrir » : lit d'elle-même la liste des outils à l'essai (TEST_APPS) ; pour chacun une phrase,
-      un exemple prêt à copier et, quand elle existera, une courte vidéo (champ « video »).
+      un exemple prêt à copier. 14/12/2026 (JFD) : vidéos retirées de Découvrir (elles viendront plus tard) ; textes en blanc ;
+      deux choix nets par outil : « Essayer avec un modèle » (valeurs préremplies) ou ouvrir l'outil sans modèle.
    ================================================================== */
 let testDernier = null, testDehors = false;
 const CLE_NOTES_TEST = "fidaltest.notes";
@@ -1474,27 +1475,26 @@ document.addEventListener("visibilitychange", () => {
 });
 
 /* Présentations de la tuile « Découvrir ». Exemples repris des champs des outils eux-mêmes.
-   Pour un outil ajouté à l'essai sans fiche ici, la tuile affiche « Présentation à venir ».
-   video : adresse d'une courte vidéo (30 à 45 s) quand elle existera. */
+   Pour un outil ajouté à l'essai sans fiche ici, la tuile affiche « Présentation à venir ». */
 const DECOUVRIR = {
   histo:   { phrase: "Retrace la filiation cadastrale d’une parcelle : divisions, réunions et parcelles d’origine, à partir des données de la DGFiP.",
              champs: [ { id: "commune", ou: "Champ « Commune » : tapez-la et choisissez-la dans la liste", v: "Croix" },
                        { id: "refs", ou: "Champ « Références »", v: "AO 424, AH 710" } ],
-             aide: "restez sur l’onglet « Référence cadastrale » ; deux champs à remplir. Exemple réel : AO 424 réunit en 2018 quatre parcelles issues de divisions de 1986 à 2014. Sur téléphone, la demande d’état hypothécaire part du compte de messagerie par défaut du téléphone : vérifiez l’expéditeur avant d’envoyer.", video: "" },
+             aide: "deux parcelles de Croix au vrai historique de divisions (AO 424 réunit en 2018 quatre parcelles issues de divisions de 1986 à 2014), sur l’onglet « Référence cadastrale ». Sur téléphone, la demande d’état hypothécaire part du compte de messagerie par défaut du téléphone : vérifiez l’expéditeur avant d’envoyer." },
   paint:   { phrase: "Colorise sur un plan les parcelles d’une adresse ou d’une liste de parcelles, prêt à joindre à un dossier.",
              champs: [ { id: "g_adr_nom", ou: "Champ « Adresse »", v: "65 Rue Pierre Mauroy, 59800 Lille" } ],
-             aide: "une adresse, ou une liste de parcelles.", video: "" },
+             aide: "une adresse à Lille. L’outil accepte aussi une liste de parcelles." },
   redpar:  { phrase: "Retrouve au cadastre toutes les parcelles d’une société, à partir de son seul nom.",
              champs: [ { id: "societe", ou: "Champ du nom de la société", v: "LOGIS METROPOLE" } ],
-             aide: "le nom de la société propriétaire.", video: "" },
+             aide: "une société propriétaire de nombreuses parcelles ; il suffit de son nom." },
   travaux: { phrase: "Pour chaque parcelle, liste les autorisations d’urbanisme déposées et le bâti recensé.",
              champs: [ { id: "commune", ou: "Cadre 1, champ « Commune » : tapez-la et choisissez-la dans la liste", v: "Châtillon-sur-Chalaronne" },
                        { id: "sec1", ou: "Cadre 1, champ « Section »", v: "C" },
                        { id: "num1", ou: "Cadre 1, champ « N° de parcelle »", v: "658" } ],
-             aide: "dans le cadre 1 : la commune, puis la section et le numéro, et « + Ajouter à la liste ». Exemple réel : un permis de 16 logements autorisé en 2025.", video: "" },
+             aide: "une parcelle de Châtillon-sur-Chalaronne, avec un permis de 16 logements autorisé en 2025. Pour vos propres parcelles : commune, section et numéro dans le cadre 1, puis « + Ajouter à la liste »." },
   vitis:   { phrase: "Audite le patrimoine viticole d’une société : parcelles, cépages, fermages, valorisation et rapport, en quelques minutes.",
              champs: [ { id: "q", ou: "Champ « Nom de la société ou SIREN »", v: "CHATEAU CHEVAL BLANC" } ],
-             aide: "le nom de la société ou son SIREN. Exemple réel : Château Cheval Blanc, 65 parcelles à Saint-Émilion.", video: "" }
+             aide: "Château Cheval Blanc, 65 parcelles à Saint-Émilion. L’outil accepte aussi un numéro SIREN." }
 };
 function decouvrirOuvrir(){
   let z = document.getElementById("decouvrir-test");
@@ -1508,29 +1508,32 @@ function decouvrirOuvrir(){
       + "#decouvrir-test .dc-fermer{margin-left:auto;background:#0C3D27;color:#E8EFF5}"
       + "#decouvrir-test .dc-c{background:#051F13;border-radius:12px;padding:16px;margin:14px 0}"
       + "#decouvrir-test .dc-t{display:flex;align-items:center;gap:12px}#decouvrir-test .dc-t svg{width:44px;height:44px;flex:none}"
-      + "#decouvrir-test .dc-t h3{margin:0;font-size:19px}#decouvrir-test .dc-t small{display:block;color:#A6C7B5;font-weight:400;font-size:14px}"
+      + "#decouvrir-test .dc-t h3{margin:0;font-size:19px}#decouvrir-test .dc-t small{display:block;color:#FFFFFF;opacity:.85;font-weight:400;font-size:14px}"
       + "#decouvrir-test .dc-p{margin:10px 0}#decouvrir-test .dc-ex{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 12px}"
       + "#decouvrir-test .dc-ex code{flex:1 1 220px;background:#072A1A;border:1px solid #2F6349;border-radius:8px;padding:10px 12px;font:15px/1.4 ui-monospace,monospace;color:#E3CC7A;overflow-wrap:anywhere}"
-      + "#decouvrir-test .dc-essayer{background:#E3CC7A;color:#072A1A;margin:4px 8px 0 0}#decouvrir-test .dc-ouvrir.dc-second{background:transparent;color:#E8EFF5;border:1px solid #2F6349}#decouvrir-test .dc-ou{margin:10px 0 0;font-size:14px;font-weight:600;color:#E8EFF5}#decouvrir-test .dc-ou + .dc-ex{margin-top:6px}#decouvrir-test .dc-aide{color:#A6C7B5;font-size:14px;margin:0}#decouvrir-test .dc-copier{background:#0C3D27;color:#E8EFF5}"
-      + "#decouvrir-test .dc-ouvrir{background:#6DD5DC;color:#072A1A}#decouvrir-test .dc-v{margin:10px 0;color:#A6C7B5;font-size:14px}"
-      + "#decouvrir-test video{width:100%;border-radius:10px;background:#000;margin:6px 0}";
+      + "#decouvrir-test .dc-essayer{background:#E3CC7A;color:#072A1A;margin:8px 0 0}#decouvrir-test .dc-ou{margin:10px 0 0;font-size:14px;font-weight:600;color:#FFFFFF}#decouvrir-test .dc-ou + .dc-ex{margin-top:6px}#decouvrir-test .dc-aide{color:#FFFFFF;font-size:15px;margin:0 0 4px}#decouvrir-test .dc-bloc{border:1px solid #2F6349;border-radius:10px;padding:12px 14px;margin:12px 0 0}#decouvrir-test .dc-bloc.dc-modele{border-left:4px solid #E3CC7A}#decouvrir-test .dc-titre{margin:0 0 6px;font-weight:700;font-size:16px;color:#E3CC7A}#decouvrir-test .dc-bloc.dc-vide .dc-titre{color:#6DD5DC}#decouvrir-test .dc-copier{background:#0C3D27;color:#E8EFF5}"
+      + "#decouvrir-test .dc-ouvrir{background:#6DD5DC;color:#072A1A;margin-top:4px}#decouvrir-test .dc-p{color:#FFFFFF}";
     document.head.appendChild(st);
     document.body.appendChild(z);
   }
   const outils = testOutilsVisibles();
   z.innerHTML = '<div class="dc-in"><div class="dc-haut"><h2>Découvrir</h2><button type="button" class="dc-fermer">Fermer</button></div>'
-    + '<p style="color:#9FB3C6;margin:0">' + outils.length + ' outil' + (outils.length > 1 ? "s" : "") + ' à l’essai. « Essayer avec ces valeurs » ouvre l’outil avec l’exemple déjà en place. Chaque morceau peut aussi se copier à part.</p>'
+    + '<p style="color:#FFFFFF;margin:0">' + outils.length + ' outil' + (outils.length > 1 ? "s" : "") + ' à l’essai. Pour chacun, deux façons de commencer : essayer avec un modèle déjà rempli, ou ouvrir l’outil vide et saisir vos propres données.</p>'
     + outils.map(a => {
         const d = DECOUVRIR[a.id];
         return '<div class="dc-c" data-o="' + a.id + '"><div class="dc-t">' + a.icon + '<h3>' + rtEsc(a.name) + '<small>' + rtEsc(a.tag) + '</small></h3></div>'
-          + (d ? '<p class="dc-p">' + rtEsc(d.phrase) + '</p>'
-              + (d.video ? '<video controls preload="metadata" playsinline src="' + rtEsc(d.video) + '"></video>' : '<p class="dc-v">Courte vidéo de présentation à venir.</p>')
-              + '<p class="dc-aide">Pour un premier essai : ' + rtEsc(d.aide) + '</p>'
-              + (d.champs || []).map((ch, i) => '<p class="dc-ou">' + ((d.champs.length > 1) ? (i + 1) + '. ' : '') + rtEsc(ch.ou) + '</p>'
-                  + '<div class="dc-ex"><code>' + rtEsc(ch.v) + '</code><button type="button" class="dc-copier" data-i="' + i + '">Copier</button></div>').join("")
-            : '<p class="dc-p" style="color:#9FB3C6">Présentation à venir.</p>')
-          + ((d && d.champs && d.champs.length) ? '<button type="button" class="dc-essayer">Essayer avec ces valeurs dans ' + rtEsc(a.name) + '</button>' : '')
-          + '<button type="button" class="dc-ouvrir' + ((d && d.champs && d.champs.length) ? ' dc-second' : '') + '">Ouvrir ' + rtEsc(a.name) + (d && d.champs && d.champs.length ? ' vide' : '') + '</button></div>';
+          + (d ? '<p class="dc-p">' + rtEsc(d.phrase) + '</p>' : '<p class="dc-p">Présentation à venir.</p>')
+          + ((d && d.champs && d.champs.length)
+              ? '<div class="dc-bloc dc-modele"><p class="dc-titre">1. Essayer avec un modèle</p>'
+                + '<p class="dc-aide">Le modèle proposé : ' + rtEsc(d.aide) + '</p>'
+                + d.champs.map((ch, i) => '<p class="dc-ou">' + rtEsc(ch.ou) + '</p>'
+                    + '<div class="dc-ex"><code>' + rtEsc(ch.v) + '</code><button type="button" class="dc-copier" data-i="' + i + '">Copier</button></div>').join("")
+                + '<button type="button" class="dc-essayer">Essayer ' + rtEsc(a.name) + ' avec ce modèle</button></div>'
+                + '<div class="dc-bloc dc-vide"><p class="dc-titre">2. Ou ouvrir ' + rtEsc(a.name) + ' sans modèle</p>'
+                + '<p class="dc-aide">L’outil s’ouvre vide : saisissez vos propres données.</p>'
+                + '<button type="button" class="dc-ouvrir">Ouvrir ' + rtEsc(a.name) + ' sans modèle prérempli</button></div>'
+              : '<button type="button" class="dc-ouvrir">Ouvrir ' + rtEsc(a.name) + '</button>')
+          + '</div>';
       }).join("") + '</div>';
   z.querySelector(".dc-fermer").onclick = () => { z.hidden = true; };
   z.querySelectorAll(".dc-c").forEach(c => {
