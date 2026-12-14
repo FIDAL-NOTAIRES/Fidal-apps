@@ -1102,11 +1102,8 @@ function construireGrilleTest(){
       grid.appendChild(v); }
     return;
   }
-  let titreMaitre = false;
   testAppsVisibles().forEach(a => {
-    /* 14/12/2026 : les outils « Test Maître » sous leur propre intitulé, après les petites applis */
-    if(a.niveau === "maitre" && !titreMaitre){ titreMaitre = true;
-      const t = document.createElement("div"); t.className = "titre-maitre"; t.innerHTML = '<span>★</span> Test Maître'; grid.appendChild(t); }
+    /* 14/12/2026 18 h 08 (JFD) : les outils « Test Maître » À LA SUITE des autres tuiles, sans intitulé ; liseré jaune gardé */
     /* 13/12/2026 (JFD) : Découvrir seule sur sa ligne, les outils en dessous, Retour de test seule sur la dernière ligne */
     const b = document.createElement("button"); b.className = "app" + (a.internal === "decouvrir" || a.internal === "retour" ? " seule" : "") + (a.niveau === "maitre" ? " maitre" : ""); b.dataset.app = a.id;
     b.innerHTML = '<span class="tile" style="--accent-glow:rgba(78,152,160,.15)">' + a.icon + '</span><span class="name">' + a.name + '<small>' + a.tag + '</small></span>';
