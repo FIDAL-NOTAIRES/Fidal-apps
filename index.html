@@ -1440,8 +1440,10 @@ const DECOUVRIR = {
              champs: [ { id: "societe", ou: "Champ du nom de la société", v: "LOGIS METROPOLE" } ],
              aide: "le nom de la société propriétaire.", video: "" },
   travaux: { phrase: "Pour chaque parcelle, liste les autorisations d’urbanisme déposées et le bâti recensé.",
-             champs: [ { id: "colle", ou: "Cadre 2 « Ou coller / glisser une liste » (pas le champ Commune du haut)", v: "Châtillon-sur-Chalaronne ; C ; 658" } ],
-             aide: "une parcelle par ligne : commune, section, numéro, le tout collé d’un coup dans le cadre 2.", video: "" },
+             champs: [ { id: "commune", ou: "Cadre 1, champ « Commune » : tapez-la et choisissez-la dans la liste", v: "Châtillon-sur-Chalaronne" },
+                       { id: "sec1", ou: "Cadre 1, champ « Section »", v: "C" },
+                       { id: "num1", ou: "Cadre 1, champ « N° de parcelle »", v: "658" } ],
+             aide: "dans le cadre 1 : la commune, puis la section et le numéro, et « + Ajouter à la liste ». Exemple réel : un permis de 16 logements autorisé en 2025.", video: "" },
   vitis:   { phrase: "Audite le patrimoine viticole d’une société : parcelles, cépages, fermages, valorisation et rapport, en quelques minutes.",
              champs: [ { id: "q", ou: "Champ « Nom de la société ou SIREN »", v: "LASCOMBES" } ],
              aide: "le nom de la société ou son SIREN.", video: "" }
