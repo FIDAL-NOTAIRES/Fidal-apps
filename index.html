@@ -1072,6 +1072,8 @@ const TEST_APPS = [
   /* 12/12/2026 (JFD, 16 h 31) : VITIS ajouté à la vitrine de FIDAL Test ; il lit la connexion transmise (#acces=…) et vérifie son propre accès dans CARNET */
   { id:"vitis", name:"VITIS", tag:"Audit viticole", url:"https://vitis-pi.vercel.app/", external:true, niveau:"maitre",
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M39 22v-8M39 16c5-5 12-4 15-1" stroke="#E3CC7A"/><circle cx="31" cy="30" r="6"/><circle cx="47" cy="30" r="6"/><circle cx="39" cy="40" r="6"/><circle cx="27" cy="43" r="6"/><circle cx="51" cy="43" r="6"/><circle cx="33" cy="54" r="6"/><circle cx="45" cy="54" r="6"/><circle cx="39" cy="65" r="6"/></g></svg>' },
+  /* 14/12/2026 (JFD, 16 h 47) : PARTAGE (Partage Amiable, la cave partagée) ajouté à Test Maître ; icône reprise de la tuile du lanceur */
+  { id:"partage", name:"PARTAGE", tag:"Partage amiable", url:"https://partage-amiable.vercel.app/", niveau:"maitre" },
   { id:"retour", name:"Retour de test", tag:"Donner mon avis", internal:"retour",
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><path d="M39 15l6.6 13.4 14.8 2.1-10.7 10.4 2.5 14.7L39 48.7l-13.2 6.9 2.5-14.7-10.7-10.4 14.8-2.1Z" fill="none" stroke="#E3CC7A" stroke-width="2.6" stroke-linejoin="round"/><path d="M24 64h30" stroke="#6DD5DC" stroke-width="2.6" stroke-linecap="round"/></svg>' }
 ].map(a => Object.assign({}, a, { test:true, icon: a.icon || (APPS.find(x => x.id === a.id) || {}).icon || "" }));
@@ -1346,7 +1348,7 @@ async function accesDemarrer(){
 accesDemarrer();
 
 /* ---- FIDAL Test : panneau « Retour de test » ---- */
-const RT_OUTILS = {histo:"HISTO", paint:"PAINT", redpar:"REDPAR", travaux:"TRAVAUX", vitis:"VITIS"};
+const RT_OUTILS = {histo:"HISTO", paint:"PAINT", redpar:"REDPAR", travaux:"TRAVAUX", vitis:"VITIS", partage:"PARTAGE"};
 const RT_CRITERES = {ergonomie:"Ergonomie", facilite:"Facilité de prise en main", rapidite:"Rapidité", fiabilite:"Fiabilité des résultats", utilite:"Utilité au quotidien"};
 const RT_COMM = {bien:"Ce qui fonctionne bien", bloque:"Ce qui bloque ou manque", idee:"Suggestion d’amélioration"};
 const rtEsc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1437,7 +1439,7 @@ async function retourListe(){
       un exemple prêt à copier. 14/12/2026 (JFD) : vidéos retirées de Découvrir (elles viendront plus tard) ; textes en blanc ;
       deux choix nets par outil : « Essayer avec un modèle » (valeurs préremplies) ou ouvrir l'outil sans modèle.
       16 h 13 (JFD) : ni boutons Copier ni descriptif du modèle, seulement « Nous vous proposons d'essayer cette valeur ».
-      16 h 23-16 h 25 (JFD) : description de l'outil mise en avant ; les deux choix en DEUX COLONNES (modèle à gauche, sans modèle à droite ; l'un sous l'autre sur téléphone).
+      16 h 23-16 h 26 (JFD) : description de l'outil mise en avant ; les deux choix en DEUX COLONNES (modèle à gauche, sans modèle à droite ; l'un sous l'autre sur téléphone), BOUTON EN HAUT de chaque cadre.
    ================================================================== */
 let testDernier = null, testDehors = false;
 const CLE_NOTES_TEST = "fidaltest.notes";
@@ -1496,7 +1498,8 @@ const DECOUVRIR = {
              aide: "une parcelle de Châtillon-sur-Chalaronne, avec un permis de 16 logements autorisé en 2025. Pour vos propres parcelles : commune, section et numéro dans le cadre 1, puis « + Ajouter à la liste »." },
   vitis:   { phrase: "Audite le patrimoine viticole d’une société : parcelles, cépages, fermages, valorisation et rapport, en quelques minutes.",
              champs: [ { id: "q", ou: "Champ « Nom de la société ou SIREN »", v: "CHATEAU CHEVAL BLANC" } ],
-             aide: "Château Cheval Blanc, 65 parcelles à Saint-Émilion. L’outil accepte aussi un numéro SIREN." }
+             aide: "Château Cheval Blanc, 65 parcelles à Saint-Émilion. L’outil accepte aussi un numéro SIREN." },
+  partage: { phrase: "La cave partagée de l’étude : photographiez l’étiquette, l’outil reconnaît le vin ; notez vos sensations et partagez votre avis avec les associés." }
 };
 function decouvrirOuvrir(){
   let z = document.getElementById("decouvrir-test");
@@ -1518,7 +1521,7 @@ function decouvrirOuvrir(){
       + "#decouvrir-test .dc-deux{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}"
       + "#decouvrir-test .dc-col{border:1px solid #2F6349;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;align-items:flex-start}"
       + "#decouvrir-test .dc-col.dc-modele{border-left:4px solid #E3CC7A}#decouvrir-test .dc-col .dc-ex{width:100%;margin:4px 0}"
-      + "#decouvrir-test .dc-col.dc-vide .dc-titre{color:#6DD5DC}#decouvrir-test .dc-col button{margin-top:auto}#decouvrir-test .dc-col .dc-ex:last-of-type{margin-bottom:10px}#decouvrir-test .dc-col .dc-aide{margin-bottom:8px}"
+      + "#decouvrir-test .dc-col.dc-vide .dc-titre{color:#6DD5DC}#decouvrir-test .dc-col button{margin:0 0 10px;width:100%}#decouvrir-test .dc-col .dc-aide{margin-bottom:8px}"
       + "@media (max-width:560px){#decouvrir-test .dc-deux{grid-template-columns:1fr}}"
       + "#decouvrir-test .dc-ouvrir.dc-second{background:transparent;color:#FFFFFF;border:1px solid #6DD5DC}";
     document.head.appendChild(st);
@@ -1533,13 +1536,12 @@ function decouvrirOuvrir(){
           + (d ? '<p class="dc-p">' + rtEsc(d.phrase) + '</p>' : '<p class="dc-p">Présentation à venir.</p>')
           + ((d && d.champs && d.champs.length)
               ? '<div class="dc-deux"><div class="dc-col dc-modele">'
-                + '<p class="dc-titre">Avec un modèle</p>'
+                + '<button type="button" class="dc-essayer">Essayer avec ce modèle</button>'
                 + '<p class="dc-aide">Nous vous proposons d’essayer ' + (d.champs.length > 1 ? 'ces valeurs' : 'cette valeur') + ' :</p>'
-                + d.champs.map(ch => '<div class="dc-ex"><code>' + rtEsc(ch.v) + '</code></div>').join("")
-                + '<button type="button" class="dc-essayer">Essayer avec ce modèle</button></div>'
-                + '<div class="dc-col dc-vide"><p class="dc-titre">Sans modèle</p>'
-                + '<p class="dc-aide">L’outil s’ouvre vide : saisissez vos propres données.</p>'
-                + '<button type="button" class="dc-ouvrir dc-second">Ouvrir ' + rtEsc(a.name) + ' sans modèle</button></div></div>'
+                + d.champs.map(ch => '<div class="dc-ex"><code>' + rtEsc(ch.v) + '</code></div>').join("") + '</div>'
+                + '<div class="dc-col dc-vide">'
+                + '<button type="button" class="dc-ouvrir dc-second">Ouvrir ' + rtEsc(a.name) + ' sans modèle</button>'
+                + '<p class="dc-aide">L’outil s’ouvre vide : saisissez vos propres données.</p></div></div>'
               : '<button type="button" class="dc-ouvrir">Ouvrir ' + rtEsc(a.name) + '</button>')
           + '</div>';
       }).join("") + '</div>';
