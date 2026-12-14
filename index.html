@@ -67,6 +67,10 @@
     html.mode-test .app .name{font-size:13px;}
     html.mode-test .app:hover .tile{transform:translateY(-3px);}
     html.mode-test #sheet .card{left:0;right:0;width:560px;margin:0 auto;bottom:40px;}
+    /* 14/12/2026 — écran de lancement à l'échelle de l'ordinateur (sceau agrandi, « PARIS » rapproché) */
+    html.mode-test #splash .seal{width:min(34vh,320px);height:min(34vh,320px);}
+    html.mode-test #splash .name{bottom:auto;top:calc(50% + min(19vh,180px));}
+    html.mode-test #splash .name .n{font-size:15px;letter-spacing:10px;}
   }
   /* 14/12/2026 — retour au sommaire : en mode test, la flèche de la barre de l'outil porte le mot « Sommaire » */
   html.mode-test #backBtn{display:flex;align-items:center;gap:2px;padding:0 12px 0 6px;border:1px solid rgba(227,204,122,.55);border-radius:999px;height:36px;}
