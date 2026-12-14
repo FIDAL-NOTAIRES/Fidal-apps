@@ -152,6 +152,10 @@
   /* ===== home screen ===== */
   #home{position:absolute;inset:0;display:flex;flex-direction:column;z-index:2;}
   .home-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:30px;}
+  /* 14/12/2026 — fond animé de FIDAL Test (choix B2 de JFD : réseau de neurones → engrenages + banc d'essai) */
+  #fond-test{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+  html.mode-test #fond-test{display:block}
+  html.mode-test .home-scroll{position:relative;z-index:1}
 
   .masthead{padding:34px 30px 8px;margin-top:5vh;}
   .masthead .eyebrow{
@@ -733,6 +737,7 @@
 
   <!-- HOME -->
   <div id="home">
+    <canvas id="fond-test" aria-hidden="true"></canvas>
     <div class="home-scroll">
       <div class="masthead">
         <div class="wordmark">
@@ -2882,5 +2887,54 @@ document.getElementById("depAuthor").addEventListener("change", e=>{
 })();
 </script>
 
+<script>
+/* 14/12/2026 — FOND ANIMÉ DE FIDAL TEST (JFD, choix « B2 ») : un réseau de neurones dont les signaux arrivent aux engrenages,
+   qui accélèrent à chaque arrivée ; une courbe de mesure défile en bas et une coche « essai réussi » s'allume près des roues.
+   Mode test seulement ; arrêté si un outil est ouvert, si l'onglet est caché ou si l'appareil demande moins d'animations ;
+   une image sur deux sur téléphone (batterie). */
+(function(){
+  if(!document.documentElement.classList.contains("mode-test")) return;
+  const cv=document.getElementById("fond-test"); if(!cv) return;
+  const reduit=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  let c,w,h,scene,tic=0;
+  function engrenages(cx,cy,m){const G=[];const add=(x,y,z,v)=>G.push({x,y,z,r:m*z/2,a:0,v});add(cx,cy,22,.004);
+    const vois=(g,z,ang)=>{const d=g.r+m*z/2;add(g.x+Math.cos(ang)*d,g.y+Math.sin(ang)*d,z,-g.v*g.z/z);return G[G.length-1]};
+    const g1=vois(G[0],14,Math.PI*1.15);vois(g1,26,Math.PI*1.45);let boost=0;
+    function roue(g){c.save();c.translate(g.x,g.y);c.rotate(g.a);c.strokeStyle="rgba(109,213,220,.24)";c.lineWidth=1.3;c.beginPath();
+      const ro=g.r+m*.9,ri=g.r-m*1.1;for(let i=0;i<g.z;i++){const t=i*2*Math.PI/g.z,s=Math.PI/g.z;
+        [[t-s*.55,ri],[t-s*.3,ro],[t+s*.3,ro],[t+s*.55,ri],[t+s*1.45,ri]].forEach(([a,r],j)=>{const px=Math.cos(a)*r,py=Math.sin(a)*r;(i===0&&j===0)?c.moveTo(px,py):c.lineTo(px,py)})}
+      c.closePath();c.stroke();c.beginPath();c.arc(0,0,g.r*.35,0,7);c.stroke();
+      for(let k=0;k<4;k++){const a=k*Math.PI/2;c.beginPath();c.moveTo(Math.cos(a)*g.r*.35,Math.sin(a)*g.r*.35);c.lineTo(Math.cos(a)*ri*.9,Math.sin(a)*ri*.9);c.stroke()}
+      c.fillStyle="rgba(227,204,122,"+(.6+.4*Math.min(1,boost))+")";c.beginPath();c.arc(ro-2,0,2.2,0,7);c.fill();c.restore()}
+    return{G,pousser(){boost=Math.min(3,boost+1)},pas(k){const f=(1+2*boost)*k;for(const g of G){g.a+=g.v*f;roue(g)}boost*=Math.pow(.96,k)}}}
+  function neurones(x0,x1,hh,cols,cible,arrivee){const L=[];cols.forEach((n,i)=>{const x=x0+(x1-x0)*i/(cols.length-1);L.push([...Array(n)].map((_,j)=>({x,y:hh*(j+1)/(n+1),lum:0})))});
+    L.push([{x:cible.x,y:cible.y,lum:0,fin:true}]);let S=[];
+    return{pas(k){for(let i=0;i<L.length-1;i++)for(const a of L[i])for(const b of L[i+1]){c.strokeStyle="rgba(109,213,220,.07)";c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()}
+      if(Math.random()<.06*k){const a=L[0][Math.floor(Math.random()*L[0].length)];a.lum=1;S.push({i:0,a,b:L[1][Math.floor(Math.random()*L[1].length)],k:0})}
+      S=S.filter(s=>{s.k+=.018*k;const x=s.a.x+(s.b.x-s.a.x)*Math.min(1,s.k),y=s.a.y+(s.b.y-s.a.y)*Math.min(1,s.k);
+        c.strokeStyle="rgba(227,204,122,.35)";c.beginPath();c.moveTo(s.a.x,s.a.y);c.lineTo(x,y);c.stroke();c.fillStyle="rgba(227,204,122,.9)";c.beginPath();c.arc(x,y,2,0,7);c.fill();
+        if(s.k>=1){s.b.lum=1;if(s.b.fin)arrivee();if(s.i+1<L.length-1){const n=1+(Math.random()<.35);for(let m=0;m<n;m++)S.push({i:s.i+1,a:s.b,b:L[s.i+2][Math.floor(Math.random()*L[s.i+2].length)],k:0})}return false}return true});
+      for(const col of L)for(const n of col){if(n.fin)continue;n.lum*=Math.pow(.965,k);c.fillStyle="rgba(109,213,220,"+(.25+.5*n.lum)+")";c.beginPath();c.arc(n.x,n.y,3+2*n.lum,0,7);c.fill();
+        if(n.lum>.05){c.fillStyle="rgba(227,204,122,"+(.25*n.lum)+")";c.beginPath();c.arc(n.x,n.y,10*n.lum+4,0,7);c.fill()}}}}}
+  function banc(){let t=0;const co=[];const Lg=[{y:h*.86,a:11,f:.04,p:0,col:"109,213,220"},{y:h*.93,a:9,f:.025,p:3,col:"227,204,122"}];
+    return{coche(x,y){co.push({x,y,v:0})},pas(k){t+=1.2*k;for(const l of Lg){c.strokeStyle="rgba("+l.col+",.32)";c.lineWidth=1.3;c.beginPath();
+        for(let x=0;x<=w;x+=3){const u=(x+t)*l.f+l.p,y=l.y+Math.sin(u)*l.a*(.6+.4*Math.sin(u*.17))+(Math.sin(u*7.3)>.985?-l.a:0);x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
+      const bx=(t*.9)%(w+80)-40;c.strokeStyle="rgba(227,204,122,.2)";c.beginPath();c.moveTo(bx,0);c.lineTo(bx,h);c.stroke();
+      for(let i=co.length-1;i>=0;i--){const q=co[i];q.v+=.012*k;if(q.v>2){co.splice(i,1);continue}const al=q.v<1?q.v:2-q.v;c.strokeStyle="rgba(227,204,122,"+(.75*al)+")";c.lineWidth=2;
+        c.beginPath();c.arc(q.x,q.y,9,0,7);c.stroke();c.beginPath();c.moveTo(q.x-4,q.y);c.lineTo(q.x-1,q.y+3.5);c.lineTo(q.x+4.5,q.y-3.5);c.stroke()}c.lineWidth=1}}}
+  function monter(){const r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);if(!r.width)return false;
+    w=r.width;h=r.height;cv.width=w*d;cv.height=h*d;c=cv.getContext("2d");c.setTransform(d,0,0,d,0,0);
+    const petit=w<700,m=petit?3:Math.min(6.5,Math.max(3.9,w/280)),e=engrenages(w*(petit?.78:.82),h*(petit?.62:.5),m),b=banc();
+    const n=neurones(w*.05,w*(petit?.5:.62),h*.78,petit?[3,4,3]:[4,6,6,4],{x:e.G[0].x,y:e.G[0].y},()=>{e.pousser();if(Math.random()<.5)b.coche(e.G[0].x+rnd(-70,70),e.G[0].y+rnd(-80,60))});
+    scene={petit,pas(k){b.pas(k);n.pas(k);e.pas(k)}};return true}
+  function actif(){const av=document.getElementById("appview");return !document.hidden&&!(av&&av.classList.contains("open"))}
+  function boucle(){requestAnimationFrame(boucle);if(!scene||!actif())return;tic++;if(scene.petit&&tic%2)return;
+    c.clearRect(0,0,w,h);scene.pas(scene.petit?2:1)}
+  function demarrer(){if(!monter()){setTimeout(demarrer,300);return}if(reduit){c.clearRect(0,0,w,h);scene.pas(1);return}requestAnimationFrame(boucle)}
+  let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(monter,250)});
+  if(document.readyState==="complete")demarrer();else window.addEventListener("load",demarrer);
+})();
+</script>
 </body>
 </html>
