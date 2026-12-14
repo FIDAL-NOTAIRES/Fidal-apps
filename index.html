@@ -1437,6 +1437,7 @@ async function retourListe(){
       un exemple prêt à copier. 14/12/2026 (JFD) : vidéos retirées de Découvrir (elles viendront plus tard) ; textes en blanc ;
       deux choix nets par outil : « Essayer avec un modèle » (valeurs préremplies) ou ouvrir l'outil sans modèle.
       16 h 13 (JFD) : ni boutons Copier ni descriptif du modèle, seulement « Nous vous proposons d'essayer cette valeur ».
+      16 h 23 (JFD) : les deux choix réunis dans un seul encadré (boutons côte à côte) ; description de l'outil mise en avant.
    ================================================================== */
 let testDernier = null, testDehors = false;
 const CLE_NOTES_TEST = "fidaltest.notes";
@@ -1513,7 +1514,10 @@ function decouvrirOuvrir(){
       + "#decouvrir-test .dc-p{margin:10px 0}#decouvrir-test .dc-ex{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 12px}"
       + "#decouvrir-test .dc-ex code{flex:1 1 220px;background:#072A1A;border:1px solid #2F6349;border-radius:8px;padding:10px 12px;font:15px/1.4 ui-monospace,monospace;color:#E3CC7A;overflow-wrap:anywhere}"
       + "#decouvrir-test .dc-essayer{background:#E3CC7A;color:#072A1A;margin:8px 0 0}#decouvrir-test .dc-ou{margin:10px 0 0;font-size:14px;font-weight:600;color:#FFFFFF}#decouvrir-test .dc-ou + .dc-ex{margin-top:6px}#decouvrir-test .dc-aide{color:#FFFFFF;font-size:15px;margin:0 0 4px}#decouvrir-test .dc-bloc{border:1px solid #2F6349;border-radius:10px;padding:12px 14px;margin:12px 0 0}#decouvrir-test .dc-bloc.dc-modele{border-left:4px solid #E3CC7A}#decouvrir-test .dc-titre{margin:0 0 6px;font-weight:700;font-size:16px;color:#E3CC7A}#decouvrir-test .dc-bloc.dc-vide .dc-titre{color:#6DD5DC}#decouvrir-test .dc-copier{background:#0C3D27;color:#E8EFF5}"
-      + "#decouvrir-test .dc-ouvrir{background:#6DD5DC;color:#072A1A;margin-top:4px}#decouvrir-test .dc-p{color:#FFFFFF}";
+      + "#decouvrir-test .dc-ouvrir{background:#6DD5DC;color:#072A1A;margin-top:4px}#decouvrir-test .dc-p{color:#FFFFFF;font-size:18px;line-height:1.45;font-weight:500;margin:14px 0 4px;padding-left:12px;border-left:3px solid #6DD5DC}"
+      + "#decouvrir-test .dc-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}#decouvrir-test .dc-actions button{margin:0}"
+      + "#decouvrir-test .dc-sep{color:#FFFFFF;opacity:.75;font-size:14px}"
+      + "#decouvrir-test .dc-ouvrir.dc-second{background:transparent;color:#FFFFFF;border:1px solid #6DD5DC}";
     document.head.appendChild(st);
     document.body.appendChild(z);
   }
@@ -1525,13 +1529,12 @@ function decouvrirOuvrir(){
         return '<div class="dc-c" data-o="' + a.id + '"><div class="dc-t">' + a.icon + '<h3>' + rtEsc(a.name) + '<small>' + rtEsc(a.tag) + '</small></h3></div>'
           + (d ? '<p class="dc-p">' + rtEsc(d.phrase) + '</p>' : '<p class="dc-p">Présentation à venir.</p>')
           + ((d && d.champs && d.champs.length)
-              ? '<div class="dc-bloc dc-modele"><p class="dc-titre">1. Essayer avec un modèle</p>'
+              ? '<div class="dc-bloc dc-modele">'
                 + '<p class="dc-aide">Nous vous proposons d’essayer ' + (d.champs.length > 1 ? 'ces valeurs' : 'cette valeur') + ' :</p>'
                 + d.champs.map(ch => '<div class="dc-ex"><code>' + rtEsc(ch.v) + '</code></div>').join("")
-                + '<button type="button" class="dc-essayer">Essayer ' + rtEsc(a.name) + ' avec ce modèle</button></div>'
-                + '<div class="dc-bloc dc-vide"><p class="dc-titre">2. Ou ouvrir ' + rtEsc(a.name) + ' sans modèle</p>'
-                + '<p class="dc-aide">L’outil s’ouvre vide : saisissez vos propres données.</p>'
-                + '<button type="button" class="dc-ouvrir">Ouvrir ' + rtEsc(a.name) + ' sans modèle prérempli</button></div>'
+                + '<div class="dc-actions"><button type="button" class="dc-essayer">Essayer avec ce modèle</button>'
+                + '<span class="dc-sep">ou</span>'
+                + '<button type="button" class="dc-ouvrir dc-second">Ouvrir ' + rtEsc(a.name) + ' sans modèle</button></div></div>'
               : '<button type="button" class="dc-ouvrir">Ouvrir ' + rtEsc(a.name) + '</button>')
           + '</div>';
       }).join("") + '</div>';
