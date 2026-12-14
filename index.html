@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <title>FIDAL Notaires</title>
-<meta name="description" content="Lanceur des outils numériques du cabinet FIDAL Notaires Paris.">
+<meta name="description" content="Lanceur des outils numériques de l’étude FIDAL Notaires Paris.">
 
 <!-- PWA / écran d'accueil -->
 <meta name="theme-color" content="#0F2238">
@@ -976,7 +976,7 @@
       <text x="256" y="250" text-anchor="middle" font-family="Gelasio,Georgia,serif" font-weight="700" font-size="84" letter-spacing="2" fill="#FFFFFF">FIDAL</text>
       <text x="256" y="320" text-anchor="middle" font-family="'Open Sans',sans-serif" font-weight="600" font-size="34" letter-spacing="10" fill="#FFFFFF">NOTAIRES</text>
     </svg>
-    <div class="name"><div class="n">PARIS</div></div>
+    <!-- 14/12/2026 (JFD) : mot « PARIS » retiré de l'écran de lancement -->
   </div>
 
   <!-- home indicator -->
@@ -1947,7 +1947,7 @@ const MANIF_TEST = /(^|[?&])test\b/.test(location.search.slice(1)) || /\/test(\.
 const manifest = {
   name: MANIF_TEST ? "FIDAL Test" : "FIDAL Notaires", short_name: MANIF_TEST ? "FIDAL Test" : "FIDAL",
   id: MANIF_TEST ? "/?test" : "/",
-  description:"Outils numériques du cabinet FIDAL Notaires Paris.",
+  description:"Outils numériques de l’étude FIDAL Notaires Paris.",
   start_url: location.origin + (MANIF_TEST ? "/?test" : "/"), scope: location.origin + "/", display:"standalone", orientation:"portrait",
   background_color: MANIF_TEST ? "#072A1A" : "#0F2238", theme_color: MANIF_TEST ? "#072A1A" : "#0F2238",
   icons:[
