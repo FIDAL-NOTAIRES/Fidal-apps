@@ -1436,6 +1436,7 @@ async function retourListe(){
    2) Tuile « Découvrir » : lit d'elle-même la liste des outils à l'essai (TEST_APPS) ; pour chacun une phrase,
       un exemple prêt à copier. 14/12/2026 (JFD) : vidéos retirées de Découvrir (elles viendront plus tard) ; textes en blanc ;
       deux choix nets par outil : « Essayer avec un modèle » (valeurs préremplies) ou ouvrir l'outil sans modèle.
+      16 h 13 (JFD) : ni boutons Copier ni descriptif du modèle, seulement « Nous vous proposons d'essayer cette valeur ».
    ================================================================== */
 let testDernier = null, testDehors = false;
 const CLE_NOTES_TEST = "fidaltest.notes";
@@ -1525,9 +1526,8 @@ function decouvrirOuvrir(){
           + (d ? '<p class="dc-p">' + rtEsc(d.phrase) + '</p>' : '<p class="dc-p">Présentation à venir.</p>')
           + ((d && d.champs && d.champs.length)
               ? '<div class="dc-bloc dc-modele"><p class="dc-titre">1. Essayer avec un modèle</p>'
-                + '<p class="dc-aide">Le modèle proposé : ' + rtEsc(d.aide) + '</p>'
-                + d.champs.map((ch, i) => '<p class="dc-ou">' + rtEsc(ch.ou) + '</p>'
-                    + '<div class="dc-ex"><code>' + rtEsc(ch.v) + '</code><button type="button" class="dc-copier" data-i="' + i + '">Copier</button></div>').join("")
+                + '<p class="dc-aide">Nous vous proposons d’essayer ' + (d.champs.length > 1 ? 'ces valeurs' : 'cette valeur') + ' :</p>'
+                + d.champs.map(ch => '<div class="dc-ex"><code>' + rtEsc(ch.v) + '</code></div>').join("")
                 + '<button type="button" class="dc-essayer">Essayer ' + rtEsc(a.name) + ' avec ce modèle</button></div>'
                 + '<div class="dc-bloc dc-vide"><p class="dc-titre">2. Ou ouvrir ' + rtEsc(a.name) + ' sans modèle</p>'
                 + '<p class="dc-aide">L’outil s’ouvre vide : saisissez vos propres données.</p>'
@@ -1542,14 +1542,6 @@ function decouvrirOuvrir(){
     /* 13/12/2026 — « Essayer avec ces valeurs » : l'outil s'ouvre avec l'exemple déjà posé dans ses champs (?essai=) */
     const es = c.querySelector(".dc-essayer");
     if(es) es.onclick = () => { const v = {}; DECOUVRIR[a.id].champs.forEach(ch => { if(ch.id) v[ch.id] = ch.v; }); z.hidden = true; openApp(a, v); };
-    /* 13/12/2026 — un bouton Copier par morceau d'exemple (chaque morceau va dans son champ) */
-    c.querySelectorAll(".dc-copier").forEach(cp => { cp.onclick = async () => {
-      const t = DECOUVRIR[a.id].champs[+cp.dataset.i].v;
-      try{ await navigator.clipboard.writeText(t); }
-      catch(e){ const r = document.createRange(); r.selectNodeContents(cp.parentNode.querySelector("code")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try{ document.execCommand("copy"); }catch(e2){} }
-      c.querySelectorAll(".dc-copier").forEach(x => { x.textContent = "Copier"; });
-      cp.textContent = "Copié ✓"; setTimeout(() => { cp.textContent = "Copier"; }, 4000);
-    }; });
   });
   z.hidden = false; z.scrollTop = 0;
 }
