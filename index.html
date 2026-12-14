@@ -41,6 +41,10 @@
   html.mode-test{--navy:#072A1A; --navy-2:#03150D; --navy-soft:#0C3D27;}
   /* 13/12/2026 — FIDAL Test : tuiles et fenêtres en vert aussi */
   html.mode-test .grid .app.seule{grid-column:1/-1;justify-self:start;width:calc((100% - 28px)/3);}
+  /* 14/12/2026 — Test Maître : intitulé sur toute la ligne, tuile au liseré jaune */
+  html.mode-test .grid .titre-maitre{grid-column:1/-1;margin:6px 0 -4px;font:700 13px/1.4 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#E3CC7A;}
+  html.mode-test .grid .titre-maitre span{margin-right:4px;}
+  html.mode-test .grid .app.maitre .tile{box-shadow:inset 0 0 0 2px #E3CC7A;}
   html.mode-test .tile{background:linear-gradient(155deg,#17553C 0%, #0C3D27 55%, #082E1C 100%);}
   html.mode-test #sheet .card{background:#0C3323;}
   html.mode-test .dselect option{background:#0C3323;}
@@ -1035,7 +1039,7 @@ const TEST_APPS = [
   { id:"travaux", name:"TRAVAUX", tag:"Autorisations et bâti", url:"https://travaux-two.vercel.app/",
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 60h46"/><path d="M22 60V36l17-12 17 12v24"/><path d="M33 60V46h12v14"/><path d="M50 20l8-6M54 26l9-3" stroke="#E3CC7A"/></g></svg>' },
   /* 12/12/2026 (JFD, 16 h 31) : VITIS ajouté à la vitrine de FIDAL Test ; il lit la connexion transmise (#acces=…) et vérifie son propre accès dans CARNET */
-  { id:"vitis", name:"VITIS", tag:"Audit viticole", url:"https://vitis-pi.vercel.app/", external:true,
+  { id:"vitis", name:"VITIS", tag:"Audit viticole", url:"https://vitis-pi.vercel.app/", external:true, niveau:"maitre",
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M39 22v-8M39 16c5-5 12-4 15-1" stroke="#E3CC7A"/><circle cx="31" cy="30" r="6"/><circle cx="47" cy="30" r="6"/><circle cx="39" cy="40" r="6"/><circle cx="27" cy="43" r="6"/><circle cx="51" cy="43" r="6"/><circle cx="33" cy="54" r="6"/><circle cx="45" cy="54" r="6"/><circle cx="39" cy="65" r="6"/></g></svg>' },
   { id:"retour", name:"Retour de test", tag:"Donner mon avis", internal:"retour",
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><path d="M39 15l6.6 13.4 14.8 2.1-10.7 10.4 2.5 14.7L39 48.7l-13.2 6.9 2.5-14.7-10.7-10.4 14.8-2.1Z" fill="none" stroke="#E3CC7A" stroke-width="2.6" stroke-linejoin="round"/><path d="M24 64h30" stroke="#6DD5DC" stroke-width="2.6" stroke-linecap="round"/></svg>' }
@@ -1049,17 +1053,29 @@ if(MODE_TEST){
   st.textContent = ".badge-test{margin-left:10px;padding:2px 8px;border-radius:6px;background:#E3CC7A;color:#072A1A;font:700 12px/1.4 system-ui;letter-spacing:.08em;vertical-align:middle}";
   document.head.appendChild(st);
 }
+/* 14/12/2026 (JFD, vocal) — DEUX NIVEAUX : « FIDAL Test » (petites applis, colonne « FIDAL Test » de CARNET, droit
+   « fidaltest ») et « Test Maître » (outils maîtres à l'essai, aujourd'hui VITIS ; colonne « Test Maître », droit
+   « fidaltestmaitre »). Deux colonnes pour donner l'un, l'autre ou les deux ; chacun ne voit que les outils de ses niveaux. */
+const testDroitPetit = () => ((ACCES.droits || {}).fidaltest || 0) > 0;
+const testDroitMaitre = () => ((ACCES.droits || {}).fidaltestmaitre || 0) > 0;
+function testOutilOuvert(a){ return a.niveau === "maitre" ? testDroitMaitre() : testDroitPetit(); }
+function testAppsVisibles(){ return TEST_APPS.filter(a => a.internal || testOutilOuvert(a)); }
+function testOutilsVisibles(){ return TEST_APPS.filter(a => !a.internal && testOutilOuvert(a)); }
 function construireGrilleTest(){
-  const ouvert = ((ACCES.droits || {}).fidaltest || 0) > 0;
+  const ouvert = testDroitPetit() || testDroitMaitre();
   if(!ouvert){
     if(ACCES.session){ const v = document.createElement("div"); v.className = "vide-grille";
       v.textContent = "FIDAL Test est réservé aux testeurs désignés. " + (ACCES.session.contact ? "Écrivez à " + ACCES.session.contact + " pour rejoindre les testeurs." : "Demandez à être ajouté aux testeurs.");
       grid.appendChild(v); }
     return;
   }
-  TEST_APPS.forEach(a => {
+  let titreMaitre = false;
+  testAppsVisibles().forEach(a => {
+    /* 14/12/2026 : les outils « Test Maître » sous leur propre intitulé, après les petites applis */
+    if(a.niveau === "maitre" && !titreMaitre){ titreMaitre = true;
+      const t = document.createElement("div"); t.className = "titre-maitre"; t.innerHTML = '<span>★</span> Test Maître'; grid.appendChild(t); }
     /* 13/12/2026 (JFD) : Découvrir seule sur sa ligne, les outils en dessous, Retour de test seule sur la dernière ligne */
-    const b = document.createElement("button"); b.className = "app" + (a.internal === "decouvrir" || a.internal === "retour" ? " seule" : ""); b.dataset.app = a.id;
+    const b = document.createElement("button"); b.className = "app" + (a.internal === "decouvrir" || a.internal === "retour" ? " seule" : "") + (a.niveau === "maitre" ? " maitre" : ""); b.dataset.app = a.id;
     b.innerHTML = '<span class="tile" style="--accent-glow:rgba(78,152,160,.15)">' + a.icon + '</span><span class="name">' + a.name + '<small>' + a.tag + '</small></span>';
     b.addEventListener("click", () => openApp(a)); grid.appendChild(b);
   });
@@ -1324,7 +1340,7 @@ function retourOuvrir(outilChoisi){
     document.head.appendChild(st);
     z.innerHTML = '<div class="rt-in"><div class="rt-haut"><h2>Retour de test</h2><button type="button" class="rt-fermer">Fermer</button></div>'
       + '<p style="color:#A6C7B5;margin:0">Choisissez l’outil essayé, notez-le de 1 à 5 étoiles sur chaque critère, puis commentez.</p>'
-      + '<h3>Outil essayé</h3><div class="rt-outils">' + Object.entries(RT_OUTILS).map(([k, v]) => '<button type="button" data-o="' + k + '" aria-pressed="false">' + v + '</button>').join("") + '</div>'
+      + '<h3>Outil essayé</h3><div class="rt-outils">' + testOutilsVisibles().filter(a => RT_OUTILS[a.id]).map(a => '<button type="button" data-o="' + a.id + '" aria-pressed="false">' + RT_OUTILS[a.id] + '</button>').join("") + '</div>'
       + '<h3>Appréciation</h3>' + Object.entries(RT_CRITERES).map(([k, v]) => '<div class="rt-crit"><span>' + v + '</span><span class="rt-et" data-c="' + k + '">' + [1,2,3,4,5].map(n => '<button type="button" data-n="' + n + '" aria-label="' + n + ' étoile' + (n > 1 ? "s" : "") + '">★</button>').join("") + '</span></div>').join("")
       + '<h3>Commentaires</h3>' + Object.entries(RT_COMM).map(([k, v]) => '<label for="rt-' + k + '">' + v + '</label><textarea id="rt-' + k + '" maxlength="2000"></textarea>').join("")
       + '<button type="button" class="rt-envoyer">Envoyer mon retour</button><div class="rt-msg" role="status"></div>'
@@ -1470,7 +1486,7 @@ function decouvrirOuvrir(){
     document.head.appendChild(st);
     document.body.appendChild(z);
   }
-  const outils = TEST_APPS.filter(a => !a.internal);
+  const outils = testOutilsVisibles();
   z.innerHTML = '<div class="dc-in"><div class="dc-haut"><h2>Découvrir</h2><button type="button" class="dc-fermer">Fermer</button></div>'
     + '<p style="color:#9FB3C6;margin:0">' + outils.length + ' outil' + (outils.length > 1 ? "s" : "") + ' à l’essai. « Essayer avec ces valeurs » ouvre l’outil avec l’exemple déjà en place. Chaque morceau peut aussi se copier à part.</p>'
     + outils.map(a => {
