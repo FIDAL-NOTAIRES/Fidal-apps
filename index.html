@@ -1534,6 +1534,10 @@ function openApp(a, essai){
   if(a.internal === "retour"){ retourOuvrir(); return; }
   if(a.internal === "decouvrir"){ decouvrirOuvrir(); return; }
   if(a.test && ACCES.session && ACCES.session.jeton) carnet("t_ouverture", {jeton: ACCES.session.jeton, outil: a.id}).catch(() => {});
+  /* 14/12/2026 — mesure de l'usage : toute ouverture d'outil par une personne connectée est notée dans CARNET
+     (outil, source, date ; jamais le contenu d'un dossier). Radio et Presse, internes au lanceur, ne comptent pas. */
+  if(ACCES.session && ACCES.session.jeton && a.id && a.internal !== "radio" && a.internal !== "presse")
+    carnet("u_ouverture", {jeton: ACCES.session.jeton, outil: String(a.id).toLowerCase(), source: MODE_TEST ? "test" : "lanceur"}).catch(() => {});
   if(a.test && !a.internal){ testDernier = a.id; testDehors = !!a.external; bandeauCacher(); }
   /* la page de connexion s'ouvre dans un onglet à part : l'autorisation Google refuse de s'afficher dans un cadre */
   /* 13/12/2026 : en mode test, l'onglet à part garde le lien avec FIDAL Test (sans « noopener ») pour pouvoir
