@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tableau de bord — FIDAL Apps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<!--
+  17/12/2026 — TABLEAU DE BORD D'UTILISATION (JFD : « priorité du jour », « page à part », réalisation futuriste ;
+  inspiration : captures versées le 17/12 — bureau bleu glacier, sphère filaire reliée à des voies, journal défilant,
+  engrenages). Réservé à l'administrateur général : la page lit la connexion du lanceur (même adresse) et interroge
+  CARNET (action u_tableau). Rien n'est écrit. Actualisation chaque minute. ?demo = données fictives, pour essai.
+-->
+<style>
+:root{
+  --nuit:#050d1b; --nuit2:#0a1a30; --panneau:rgba(12,30,52,.62); --bord:rgba(109,213,220,.22); --bord-fort:rgba(109,213,220,.55);
+  --cyan:#6DD5DC; --glace:#A9EEF3; --or:#E8C27A; --ambre:#F2B35B; --rouge:#FF7A7A; --vert:#7BE0A8;
+  --texte:#DCEEF2; --doux:#7FA3B0; --tres-doux:#4F7385;
+  --mono:'Share Tech Mono',ui-monospace,Menlo,Consolas,monospace; --disp:'Orbitron','Share Tech Mono',sans-serif; --sans:'Inter',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--nuit);color:var(--texte);font-family:var(--sans);overflow-x:hidden}
+body{
+  background:
+    radial-gradient(1200px 700px at 70% -10%, rgba(40,110,170,.35), transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, rgba(30,160,170,.22), transparent 60%),
+    linear-gradient(180deg, #06101f 0%, #050d1b 100%);
+}
+/* trame fine et montagne en filigrane (esprit « glacier » des captures) */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(109,213,220,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(109,213,220,.045) 1px,transparent 1px);
+  background-size:40px 40px;mask-image:radial-gradient(ellipse at 50% 40%,#000 30%,transparent 85%)}
+.montagne{position:fixed;left:0;right:0;bottom:0;height:38vh;z-index:0;pointer-events:none;opacity:.22}
+.ecran{position:relative;z-index:1;padding:14px 18px 22px;max-width:1920px;margin:0 auto}
+
+/* ---------- barre du haut ---------- */
+.barre{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:8px 4px 10px;border-bottom:1px solid var(--bord)}
+.marque{font-family:var(--disp);font-weight:700;letter-spacing:.14em;font-size:15px;color:var(--glace);display:flex;align-items:center;gap:10px;white-space:nowrap}
+.marque .losange{width:12px;height:12px;transform:rotate(45deg);border:2px solid var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.marque small{font-family:var(--mono);font-weight:400;color:var(--doux);letter-spacing:.08em;font-size:12px}
+.direct{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:#04121c;background:var(--cyan);padding:3px 8px;border-radius:3px;display:inline-flex;align-items:center;gap:6px}
+.direct i{width:7px;height:7px;border-radius:50%;background:#04121c;animation:pouls 1.4s infinite}
+.direct.demo{background:var(--ambre)}
+.direct.hors{background:var(--rouge)}
+@keyframes pouls{0%,100%{opacity:1}50%{opacity:.2}}
+.periodes{margin-left:auto;display:flex;border:1px solid var(--bord-fort);border-radius:4px;overflow:hidden}
+.periodes button{font-family:var(--mono);font-size:12px;letter-spacing:.08em;background:transparent;color:var(--doux);border:0;padding:7px 12px;cursor:pointer;text-transform:uppercase}
+.periodes button+button{border-left:1px solid var(--bord)}
+.periodes button.actif{background:rgba(109,213,220,.16);color:var(--glace);box-shadow:inset 0 -2px 0 var(--cyan)}
+.etat{font-family:var(--mono);font-size:12px;color:var(--doux);text-align:right;white-space:nowrap}
+.etat b{color:var(--glace);font-weight:400}
+
+/* ---------- bandeau défilant ---------- */
+.defile{position:relative;overflow:hidden;height:28px;border-bottom:1px solid var(--bord);font-family:var(--mono);font-size:12px;color:var(--doux);
+  mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.defile .piste{position:absolute;white-space:nowrap;top:6px;left:64px;animation:defiler 90s linear infinite}
+.defile span{margin-right:34px}
+.defile span b{color:var(--glace);font-weight:400}
+.defile span.err b{color:var(--ambre)}
+.defile .etiq{position:absolute;left:0;top:0;bottom:0;z-index:2;background:var(--rouge);color:#2a0606;font-weight:700;padding:6px 10px;letter-spacing:.1em}
+@keyframes defiler{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ---------- grille ---------- */
+.grille{display:grid;gap:14px;margin-top:14px;grid-template-columns:330px minmax(0,1fr) minmax(0,1fr);grid-template-areas:
+  "pilote noyau noyau" "pilote journal chaleur" "essais essais essais"}
+.panneau{position:relative;background:var(--panneau);border:1px solid var(--bord);border-radius:6px;padding:14px 16px;backdrop-filter:blur(6px);
+  box-shadow:0 0 0 1px rgba(0,0,0,.2) inset, 0 10px 40px rgba(0,0,0,.25)}
+.panneau::before,.panneau::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--cyan);opacity:.7}
+.panneau::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
+.panneau::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+.titre{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--glace);text-transform:uppercase;display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.titre::before{content:"◆";color:var(--cyan);font-size:10px}
+.titre em{font-style:normal;color:var(--tres-doux);letter-spacing:.1em}
+.titre .droite{margin-left:auto;color:var(--doux)}
+.pilote{grid-area:pilote;display:flex;flex-direction:column;gap:14px}
+.noyau{grid-area:noyau;min-height:470px}
+.journal{grid-area:journal}
+.chaleur{grid-area:chaleur}
+.essais{grid-area:essais}
+
+/* ---------- pilote : horloge, salutation, chiffres, engrenages ---------- */
+.horloge{font-family:var(--disp);font-weight:900;color:var(--glace);text-shadow:0 0 18px rgba(109,213,220,.55);line-height:1;display:flex;align-items:baseline;gap:6px}
+.horloge .hm{font-size:68px;letter-spacing:.02em}
+.horloge .sec{font-size:24px;color:var(--cyan)}
+.date{font-family:var(--mono);color:var(--doux);font-size:13px;letter-spacing:.08em;margin-top:6px;text-transform:uppercase}
+.salut{font-size:16px;color:var(--texte);margin-top:12px}
+.salut b{color:var(--glace);font-weight:600}
+.cadran{position:relative;height:6px;background:rgba(109,213,220,.1);border-radius:3px;margin-top:12px;overflow:hidden}
+.cadran i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--cyan),var(--glace));box-shadow:0 0 10px var(--cyan)}
+.cadran-leg{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--tres-doux);margin-top:4px;letter-spacing:.08em}
+.chiffres{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chiffre{border:1px solid var(--bord);border-radius:5px;padding:10px 12px;background:rgba(5,15,28,.5)}
+.chiffre .v{font-family:var(--disp);font-weight:700;font-size:30px;color:var(--glace);line-height:1.05}
+.chiffre .v small{font-size:14px;color:var(--doux);font-weight:500}
+.chiffre .l{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--doux);text-transform:uppercase;margin-top:4px}
+.chiffre .s{font-family:var(--mono);font-size:11px;color:var(--tres-doux);margin-top:2px}
+.chiffre.grand{grid-column:1/-1}
+.chiffre.grand .v{font-size:44px;color:var(--cyan);text-shadow:0 0 16px rgba(109,213,220,.45)}
+.engrenages{display:flex;align-items:center;gap:12px}
+.engrenages svg{width:150px;height:108px;flex:none}
+.engrenages .t{font-family:var(--mono);font-size:11px;color:var(--doux);letter-spacing:.06em;line-height:1.6}
+.engrenages .t b{display:block;font-family:var(--disp);font-size:22px;color:var(--or);font-weight:700;letter-spacing:.02em}
+
+/* ---------- noyau : sphère + voies ---------- */
+.noyau-corps{position:relative;display:grid;grid-template-columns:minmax(260px,1fr) minmax(300px,1.05fr);gap:10px;height:calc(100% - 28px);min-height:430px}
+.noyau canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sphere-zone{position:relative;min-height:400px}
+.sphere-leg{position:absolute;left:0;bottom:0;font-family:var(--mono);font-size:11px;color:var(--tres-doux);letter-spacing:.08em;line-height:1.6}
+.sphere-leg b{color:var(--glace);font-weight:400}
+.voies{position:relative;display:flex;flex-direction:column;gap:6px;z-index:1;align-self:center}
+.voie{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 10px;padding:6px 8px 6px 14px;border:1px solid var(--bord);border-radius:4px;background:rgba(5,15,28,.55);position:relative;transition:box-shadow .3s,border-color .3s}
+.voie::before{content:"";position:absolute;left:-1px;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--c)}
+.voie.flash{border-color:var(--c);box-shadow:0 0 18px -4px var(--c)}
+.voie .nom{font-family:var(--disp);font-weight:700;font-size:12.5px;letter-spacing:.08em;color:var(--texte);white-space:nowrap}
+.voie .badge{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;padding:1px 5px;border-radius:2px;margin-left:6px;vertical-align:2px}
+.badge.apps{color:#04121c;background:rgba(109,213,220,.75)}
+.badge.test{color:#1d1204;background:var(--or)}
+.badge.maitre{color:#1d1204;background:var(--ambre)}
+.badge.err{color:#2a0606;background:var(--rouge)}
+.voie .meta{font-family:var(--mono);font-size:10.5px;color:var(--tres-doux);letter-spacing:.04em}
+.voie svg{width:100%;height:26px;display:block}
+.voie .n{font-family:var(--disp);font-weight:700;font-size:20px;color:var(--c);text-align:right;min-width:46px;text-shadow:0 0 12px color-mix(in srgb,var(--c) 50%,transparent)}
+.voie .gauche{min-width:0}
+.voies .reste{font-family:var(--mono);font-size:11px;color:var(--tres-doux);padding:2px 4px}
+.vide{font-family:var(--mono);color:var(--doux);font-size:13px;padding:20px 4px;line-height:1.6}
+
+/* ---------- journal façon terminal ---------- */
+.terminal{font-family:var(--mono);font-size:12.5px;line-height:1.65;height:300px;overflow:hidden;position:relative;
+  mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 100%)}
+.terminal .ligne{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--doux)}
+.terminal .ligne .h{color:var(--tres-doux)}
+.terminal .ligne .q{color:var(--glace)}
+.terminal .ligne .o{color:var(--c,var(--cyan))}
+.terminal .ligne.err{color:var(--ambre)}
+.terminal .ligne.avis{color:var(--vert)}
+.terminal .ligne.neuve{animation:arrivee 1.2s ease-out}
+@keyframes arrivee{from{background:rgba(109,213,220,.22)}to{background:transparent}}
+.invite{font-family:var(--mono);font-size:12.5px;color:var(--cyan);margin-top:6px}
+.invite i{display:inline-block;width:8px;height:14px;background:var(--cyan);vertical-align:-2px;animation:pouls 1s steps(1) infinite}
+
+/* ---------- carte de chaleur + personnes ---------- */
+.carte{display:grid;grid-template-columns:30px repeat(24,minmax(0,1fr));gap:2px;font-family:var(--mono);font-size:9.5px;color:var(--tres-doux)}
+.carte .c{aspect-ratio:1/1;border-radius:2px;background:rgba(109,213,220,.06)}
+.carte .j{display:flex;align-items:center}
+.carte .hh{text-align:center}
+.gens{margin-top:14px;display:flex;flex-direction:column;gap:5px}
+.gens .g{display:grid;grid-template-columns:44px 1fr 36px;align-items:center;gap:8px;font-family:var(--mono);font-size:12px}
+.gens .g .q{color:var(--glace);letter-spacing:.06em}
+.gens .g .b{height:9px;border-radius:2px;background:rgba(109,213,220,.08);overflow:hidden}
+.gens .g .b i{display:block;height:100%;background:linear-gradient(90deg,rgba(109,213,220,.35),var(--cyan));box-shadow:0 0 8px rgba(109,213,220,.5)}
+.gens .g .n{text-align:right;color:var(--texte)}
+.sous{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--doux);text-transform:uppercase;margin:14px 0 6px}
+
+/* ---------- FIDAL Test ---------- */
+.essais-corps{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.4fr;gap:18px}
+.jauges{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.jauge{text-align:center}
+.jauge svg{width:100%;max-width:92px;height:auto}
+.jauge .l{font-family:var(--mono);font-size:10px;color:var(--doux);letter-spacing:.04em;line-height:1.3;margin-top:2px}
+.essai-chiffres{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vote .r{margin-bottom:8px}
+.vote .r .t{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--texte);margin-bottom:3px}
+.vote .r .b{height:8px;background:rgba(232,194,122,.1);border-radius:2px;overflow:hidden}
+.vote .r .b i{display:block;height:100%;background:linear-gradient(90deg,rgba(232,194,122,.4),var(--or))}
+.erreurs .e{font-family:var(--mono);font-size:11.5px;line-height:1.5;color:var(--doux);padding:5px 0;border-bottom:1px dashed rgba(109,213,220,.12)}
+.erreurs .e b{color:var(--ambre);font-weight:400}
+.erreurs .e .m{color:var(--texte);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.erreurs .rien{font-family:var(--mono);font-size:12px;color:var(--vert)}
+
+/* ---------- voile (connexion, refus) ---------- */
+.voile{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(3,9,18,.86);backdrop-filter:blur(6px)}
+.voile[hidden]{display:none}
+.voile .boite{max-width:460px;margin:16px;padding:26px 28px;border:1px solid var(--bord-fort);border-radius:8px;background:var(--nuit2);text-align:center}
+.voile h1{font-family:var(--disp);font-size:18px;letter-spacing:.12em;color:var(--glace);margin:0 0 12px}
+.voile p{color:var(--doux);line-height:1.6;margin:0 0 18px}
+.voile a{display:inline-block;font-family:var(--mono);letter-spacing:.1em;color:#04121c;background:var(--cyan);padding:9px 16px;border-radius:4px;text-decoration:none}
+
+@media (max-width:1250px){
+  .grille{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"pilote noyau" "journal chaleur" "essais essais"}
+  .essais-corps{grid-template-columns:1fr 1fr}
+}
+@media (max-width:860px){
+  .ecran{padding:10px 16px 18px}
+  .grille{grid-template-columns:minmax(0,1fr);grid-template-areas:"pilote" "noyau" "journal" "chaleur" "essais"}
+  .noyau-corps{grid-template-columns:minmax(0,1fr);height:auto}
+  .sphere-zone{min-height:300px}
+  .essais-corps{grid-template-columns:minmax(0,1fr)}
+  .periodes{margin-left:0;width:100%}
+  .periodes button{flex:1;padding:7px 4px;font-size:11px}
+  .etat{text-align:left}
+  .horloge .hm{font-size:54px}
+  .marque small{display:none}
+  .titre{flex-wrap:wrap}
+  .carte{font-size:8px;grid-template-columns:24px repeat(24,minmax(0,1fr));gap:1px}
+}
+@media (prefers-reduced-motion:reduce){ .defile .piste{animation-duration:400s} }
+</style>
+</head>
+<body>
+<svg class="montagne" viewBox="0 0 1600 400" preserveAspectRatio="none" aria-hidden="true">
+  <defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9EEF3" stop-opacity=".9"/><stop offset="1" stop-color="#0a1a30" stop-opacity="0"/></linearGradient></defs>
+  <path d="M0 400 L0 300 L120 250 L210 285 L330 190 L420 240 L520 150 L610 215 L700 120 L770 170 L840 60 L905 150 L990 105 L1080 200 L1170 140 L1260 230 L1360 175 L1450 250 L1600 210 L1600 400 Z" fill="url(#mg)"/>
+  <path d="M840 60 L870 105 L855 100 L840 130 L825 98 L812 108 Z" fill="#fff" opacity=".5"/>
+</svg>
+
+<div class="ecran">
+  <header class="barre">
+    <div class="marque"><span class="losange"></span>FIDAL NOTAIRES <small>// TABLEAU DE BORD DES OUTILS</small></div>
+    <span class="direct" id="direct"><i></i>EN DIRECT</span>
+    <nav class="periodes" id="periodes" aria-label="Période">
+      <button data-p="j">24 heures</button><button data-p="s" class="actif">Semaine</button><button data-p="m">Mois</button><button data-p="t">Depuis l'ouverture</button>
+    </nav>
+    <div class="etat" id="etat">Lecture de CARNET…</div>
+  </header>
+  <div class="defile"><span class="etiq">● FIL</span><div class="piste" id="piste"></div></div>
+
+  <main class="grille">
+    <!-- pilote -->
+    <section class="panneau pilote">
+      <div>
+        <div class="horloge"><span class="hm" id="hm">--:--</span><span class="sec" id="sec">--</span></div>
+        <div class="date" id="date"></div>
+        <div class="salut" id="salut"></div>
+        <div class="cadran"><i id="jourBarre"></i></div>
+        <div class="cadran-leg"><span>8 H</span><span>PLAGE D'ACCÈS</span><span>19 H</span></div>
+      </div>
+      <div class="chiffres">
+        <div class="chiffre grand"><div class="v" id="kOuv">—</div><div class="l" id="kOuvL">Ouvertures</div><div class="s" id="kOuvS"></div></div>
+        <div class="chiffre"><div class="v" id="kPers">—</div><div class="l">Personnes</div><div class="s" id="kPersS"></div></div>
+        <div class="chiffre"><div class="v" id="kTest">—</div><div class="l">Testeurs actifs</div><div class="s">sur 7 jours</div></div>
+        <div class="chiffre"><div class="v" id="kOutils">—</div><div class="l">Outils ouverts</div><div class="s" id="kOutilsS"></div></div>
+        <div class="chiffre"><div class="v" id="kTemps">—</div><div class="l">Temps gagné</div><div class="s">déclaré par les testeurs</div></div>
+      </div>
+      <div class="engrenages">
+        <svg viewBox="0 0 150 108" id="engr" aria-hidden="true"></svg>
+        <div class="t">RÉGIME DU JOUR<b id="regime">—</b>ouvertures sur 24 heures</div>
+      </div>
+    </section>
+
+    <!-- noyau -->
+    <section class="panneau noyau">
+      <h2 class="titre">Le noyau <em>· outils · ouvertures</em><span class="droite" id="noyauDroite"></span></h2>
+      <div class="noyau-corps" id="noyauCorps">
+        <canvas id="toile"></canvas>
+        <div class="sphere-zone" id="sphereZone">
+          <div class="sphere-leg" id="sphereLeg"></div>
+        </div>
+        <div class="voies" id="voies"></div>
+      </div>
+    </section>
+
+    <!-- journal -->
+    <section class="panneau journal">
+      <h2 class="titre">Journal <em>· en direct</em><span class="droite" id="journalDroite"></span></h2>
+      <div class="terminal" id="terminal"></div>
+      <div class="invite">carnet@fidal:~$ <i></i></div>
+    </section>
+
+    <!-- chaleur + personnes -->
+    <section class="panneau chaleur">
+      <h2 class="titre">Rythme <em>· heures × jours · 30 jours</em></h2>
+      <div class="carte" id="carte"></div>
+      <div class="sous" id="gensTitre">Personnes</div>
+      <div class="gens" id="gens"></div>
+    </section>
+
+    <!-- FIDAL Test -->
+    <section class="panneau essais">
+      <h2 class="titre">FIDAL Test <em>· avis · erreurs · vote</em><span class="droite" id="essaisDroite"></span></h2>
+      <div class="essais-corps">
+        <div><div class="sous" style="margin-top:0">Notes moyennes des avis (sur 5)</div><div class="jauges" id="jauges"></div></div>
+        <div>
+          <div class="sous" style="margin-top:0">Avis</div>
+          <div class="essai-chiffres">
+            <div class="chiffre"><div class="v" id="eRet">—</div><div class="l">Avis reçus</div></div>
+            <div class="chiffre"><div class="v" id="eNon">—</div><div class="l">À traiter</div></div>
+            <div class="chiffre" style="grid-column:1/-1"><div class="v" id="eErr">—</div><div class="l">Erreurs sur 7 jours</div><div class="s" id="eErrS"></div></div>
+          </div>
+        </div>
+        <div class="vote"><div class="sous" style="margin-top:0">Vote · prochain outil</div><div id="vote"></div></div>
+        <div class="erreurs"><div class="sous" style="margin-top:0">Dernières erreurs</div><div id="erreurs"></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="voile" id="voile" hidden><div class="boite"><h1 id="voileT"></h1><p id="voileP"></p><a href="https://fidal-apps.vercel.app/" id="voileA">OUVRIR FIDAL APPS</a></div></div>
+
+<script>
+"use strict";
+const CARNET = "https://carnet-ivory.vercel.app/api/carnet";
+const CLE_SESSION = "lanceur-session";
+const DEMO = /[?&]demo\b/.test(location.search);
+const ACTUALISER_S = 60;
+const NOMS = {apostille:"APOSTILLE", carto:"CARTO", coffee:"COFFEE", consult:"CONSULT", countdown:"COUNTDOWN", fusion:"FUSION", histo:"HISTO",
+  marteau:"MARTEAU", morning:"MORNING", paint:"PAINT", partage:"PARTAGE", plume:"PLUME", redpar:"REDPAR", risques:"RISQUES", travaux:"TRAVAUX",
+  trente:"TRENTE", urba:"URBA", vitis:"VITIS", moneta:"MONETA", argos:"ARGOS", copro:"COPRO", nosco:"NOSCO", carnet:"CARNET", suivi:"SUIVI"};
+const COULEURS = ["#6DD5DC","#E8C27A","#B79CFF","#7BE0A8","#FF9F87","#6FA8FF","#F08BD0","#F2B35B","#9BE8F0","#C7E36B","#FFC2A1","#8EC5FF"];
+const PERIODES = {j:"sur 24 heures", s:"cette semaine", m:"ce mois-ci", t:"depuis l'ouverture"};
+const JOURS = ["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nomOutil = (id) => NOMS[id] || String(id || "").toUpperCase();
+const fmtN = (n) => new Intl.NumberFormat("fr-FR").format(n || 0);
+const fmtH = (d) => new Date(d).toLocaleTimeString("fr-FR", {timeZone:"Europe/Paris", hour:"2-digit", minute:"2-digit", second:"2-digit"});
+const fmtJ = (d) => new Date(d).toLocaleDateString("fr-FR", {timeZone:"Europe/Paris", day:"2-digit", month:"2-digit"});
+function fmtTemps(min){ min = Math.round(min || 0); if(min < 60) return min + '<small> min</small>'; const h = Math.floor(min / 60), m = min % 60; return h + '<small> h</small>' + (m ? ' ' + String(m).padStart(2, "0") : ""); }
+function depuis(d){ if(!d) return "—"; const s = (Date.now() - new Date(d).getTime()) / 1000; if(s < 60) return "à l'instant"; if(s < 3600) return "il y a " + Math.round(s/60) + " min"; if(s < 86400) return "il y a " + Math.round(s/3600) + " h"; return "le " + fmtJ(d); }
+
+let periode = "s", D = null, couleurOutil = {}, vus = new Set(), premier = true, prochain = ACTUALISER_S, enErreur = false;
+try{ const p = localStorage.getItem("tableau.periode"); if(PERIODES[p]) periode = p; }catch(e){}
+document.querySelectorAll("#periodes button").forEach((b) => {
+  b.classList.toggle("actif", b.dataset.p === periode);
+  b.onclick = () => { periode = b.dataset.p; try{ localStorage.setItem("tableau.periode", periode); }catch(e){}
+    document.querySelectorAll("#periodes button").forEach((x) => x.classList.toggle("actif", x === b)); if(D) dessiner(); };
+});
+
+/* ---------------- horloge ---------------- */
+let prenom = "";
+function horloge(){
+  const now = new Date(), o = {timeZone:"Europe/Paris"};
+  const h = now.toLocaleTimeString("fr-FR", Object.assign({hour:"2-digit", minute:"2-digit", second:"2-digit"}, o)).split(":");
+  $("hm").textContent = h[0] + ":" + h[1]; $("sec").textContent = h[2];
+  $("date").textContent = now.toLocaleDateString("fr-FR", Object.assign({weekday:"long", day:"numeric", month:"long", year:"numeric"}, o));
+  const hh = Number(h[0]) + Number(h[1]) / 60;
+  $("salut").innerHTML = (hh >= 18 || hh < 5 ? "Bonsoir" : "Bonjour") + (prenom ? ", <b>" + esc(prenom) + "</b>" : "") + ".";
+  $("jourBarre").style.width = Math.max(0, Math.min(100, (hh - 8) / 11 * 100)) + "%";
+  prochain = Math.max(0, prochain - 1);
+  if(D) $("etat").innerHTML = "Données de <b>" + fmtH(D.maintenant) + "</b> · actualisation dans " + prochain + " s";
+}
+setInterval(horloge, 1000); horloge();
+
+/* ---------------- lecture de CARNET ---------------- */
+function session(){ try{ return JSON.parse(localStorage.getItem(CLE_SESSION) || "null"); }catch(e){ return null; } }
+function voile(t, p, lien){ $("voileT").textContent = t; $("voileP").textContent = p; $("voileA").hidden = !lien; $("voile").hidden = false; }
+async function lire(){
+  if(DEMO) return demoDonnees();
+  const S = session();
+  if(!S || !S.jeton){ voile("CONNEXION REQUISE", "Ouvrez d'abord FIDAL Apps sur ce poste et connectez-vous avec votre compte CARNET, puis revenez sur cette page.", true); throw new Error("sans session"); }
+  prenom = (S.personne && S.personne.prenom) || "";
+  const r = await fetch(CARNET, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({action:"u_tableau", jeton:S.jeton})});
+  const d = await r.json().catch(() => ({}));
+  if(r.status === 401){ voile("CONNEXION EXPIRÉE", "Reconnectez-vous dans FIDAL Apps, puis rechargez cette page.", true); throw new Error("401"); }
+  if(r.status === 403){ voile("ACCÈS RÉSERVÉ", d.erreur || "Ce tableau de bord est réservé à l'administrateur général.", false); throw new Error("403"); }
+  if(!r.ok) throw new Error(d.erreur || ("Erreur " + r.status));
+  return d;
+}
+async function actualiser(){
+  try{
+    const d = await lire();
+    D = d; enErreur = false; prochain = ACTUALISER_S;
+    $("direct").className = "direct" + (DEMO ? " demo" : ""); $("direct").innerHTML = "<i></i>" + (DEMO ? "DÉMONSTRATION" : "EN DIRECT");
+    dessiner();
+    nouveautes();
+  }catch(e){
+    enErreur = true;
+    if(!/sans session|401|403/.test(e.message)){ $("direct").className = "direct hors"; $("direct").innerHTML = "<i></i>HORS LIGNE"; $("etat").textContent = "CARNET ne répond pas (" + e.message + ") — nouvel essai dans 60 s"; }
+    prochain = ACTUALISER_S;
+  }
+}
+
+/* ---------------- dessin ---------------- */
+function dessiner(){
+  const T = D.total || {}, P = periode;
+  D.outils.forEach((o, i) => { if(!couleurOutil[o.id]) couleurOutil[o.id] = COULEURS[Object.keys(couleurOutil).length % COULEURS.length]; });
+  // chiffres
+  $("kOuv").textContent = fmtN(T[P]); $("kOuvL").textContent = "Ouvertures " + PERIODES[P];
+  $("kOuvS").textContent = "24 h : " + fmtN(T.j) + " · semaine : " + fmtN(T.s) + " · mois : " + fmtN(T.m);
+  $("kPers").textContent = fmtN(T["p" + P]); $("kPersS").textContent = PERIODES[P];
+  $("kTest").textContent = fmtN(D.testeurs_actifs);
+  const ouverts = D.outils.filter((o) => o[P] > 0).length;
+  $("kOutils").textContent = ouverts; $("kOutilsS").textContent = "sur " + D.outils.length + " · " + PERIODES[P];
+  $("kTemps").innerHTML = fmtTemps(D.test.temps_gagne_minutes);
+  $("regime").textContent = fmtN(T.j);
+  vitesseEngr = 0.25 + Math.min(1.75, (T.j || 0) / 20);
+  $("noyauDroite").textContent = "depuis le " + (D.depuis ? fmtJ(D.depuis) : "—");
+  $("sphereLeg").innerHTML = "<b>" + fmtN(T.t) + "</b> ouvertures au total<br><b>" + fmtN(T.pt) + "</b> personnes · <b>" + D.outils.length + "</b> outils";
+  voies(); journal(); carte(); gens(); essais(); bandeau();
+  requestAnimationFrame(placerFils);
+}
+function serie(id){
+  const out = [], idx = {};
+  for(let i = 29; i >= 0; i--){ const d = new Date(Date.now() - i * 864e5); const k = d.toLocaleDateString("sv-SE", {timeZone:"Europe/Paris"}); idx[k] = out.length; out.push(0); }
+  for(const x of D.jours) if(x.outil === id && idx[x.jour] != null) out[idx[x.jour]] += x.n;
+  return out;
+}
+function courbe(vals, c){
+  const w = 200, h = 26, m = Math.max(1, ...vals), pas = w / (vals.length - 1);
+  const pts = vals.map((v, i) => [i * pas, h - 2 - (v / m) * (h - 5)]);
+  const ligne = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const gid = "g" + c.replace("#", "");
+  return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c + '" stop-opacity=".45"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></linearGradient></defs>'
+    + '<path d="' + ligne + ' L' + w + ' ' + h + ' L0 ' + h + ' Z" fill="url(#' + gid + ')"/><path d="' + ligne + '" fill="none" stroke="' + c + '" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>';
+}
+const MAX_VOIES = 10;
+let voiesAffichees = [];
+function voies(){
+  const P = periode, L = D.outils.slice().sort((a, b) => (b[P] - a[P]) || (b.t - a.t));
+  voiesAffichees = L.slice(0, MAX_VOIES);
+  if(!L.length){ $("voies").innerHTML = '<div class="vide">Aucune ouverture notée pour l\'instant.<br>Le journal se remplit dès qu\'une personne connectée ouvre un outil depuis FIDAL Apps, FIDAL Test ou PHARE.</div>'; return; }
+  $("voies").innerHTML = voiesAffichees.map((o) => {
+    const c = couleurOutil[o.id], b = o.niveau === "maitre" ? '<span class="badge maitre">MAÎTRE</span>' : o.niveau === "test" ? '<span class="badge test">TEST</span>' : '<span class="badge apps">APPS</span>';
+    const e = o.erreurs ? '<span class="badge err">' + o.erreurs + ' ERR.</span>' : "";
+    return '<div class="voie" data-o="' + esc(o.id) + '" style="--c:' + c + '"><div class="gauche"><span class="nom">' + esc(nomOutil(o.id)) + '</span>' + b + e
+      + '<div class="meta">' + o.personnes + ' pers. · dernière ' + depuis(o.dernier) + '</div></div>' + courbe(serie(o.id), c) + '<div class="n">' + fmtN(o[P]) + '</div></div>';
+  }).join("") + (L.length > MAX_VOIES ? '<div class="reste">+ ' + (L.length - MAX_VOIES) + ' autres outils : ' + L.slice(MAX_VOIES).map((o) => nomOutil(o.id) + " " + o[P]).join(" · ") + '</div>' : "");
+}
+function ligneJournal(x){
+  const c = couleurOutil[x.outil] || "#6DD5DC";
+  if(x.genre === "erreur") return '<div class="ligne err"><span class="h">[' + fmtH(x.le) + ']</span> ⚠ ' + esc(x.qui) + ' · erreur ' + esc(nomOutil(x.outil)) + ' « ' + esc(x.message || "") + ' »</div>';
+  if(x.genre === "retour") return '<div class="ligne avis"><span class="h">[' + fmtH(x.le) + ']</span> ✎ <span class="q">' + esc(x.qui) + '</span> envoie un avis sur ' + esc(nomOutil(x.outil)) + '</div>';
+  return '<div class="ligne" style="--c:' + c + '"><span class="h">[' + fmtJ(x.le) + ' ' + fmtH(x.le) + ']</span> <span class="q">' + esc(x.qui.padEnd(4, " ")) + '</span> ouvre <span class="o">' + esc(nomOutil(x.outil)) + '</span> <span class="h">· ' + esc(x.source === "test" ? "FIDAL Test" : x.source === "phare" ? "PHARE" : "FIDAL Apps") + '</span></div>';
+}
+function journal(){
+  const L = D.flux.slice(0, 40).reverse();
+  $("terminal").innerHTML = L.length ? L.map((x) => { const h = ligneJournal(x); return vus.has(cleFlux(x)) || premier ? h : h.replace('class="ligne', 'class="ligne neuve'); }).join("") : '<div class="ligne">— aucun mouvement noté —</div>';
+  const t = $("terminal"); t.scrollTop = t.scrollHeight;
+  $("journalDroite").textContent = D.flux.length + " derniers";
+}
+function carte(){
+  const m = {}; let max = 1;
+  for(const x of D.heures){ m[x.d + "-" + x.h] = x.n; max = Math.max(max, x.n); }
+  let h = '<div></div>' + Array.from({length:24}, (_, i) => '<div class="hh">' + (i % 3 === 0 ? i : "") + '</div>').join("");
+  for(let d = 1; d <= 7; d++){
+    h += '<div class="j">' + JOURS[d - 1] + '</div>';
+    for(let k = 0; k < 24; k++){ const n = m[d + "-" + k] || 0, a = n ? 0.15 + 0.85 * (n / max) : 0;
+      h += '<div class="c" title="' + JOURS[d - 1] + ' ' + k + ' h : ' + n + ' ouverture' + (n > 1 ? "s" : "") + '" style="' + (n ? 'background:rgba(109,213,220,' + a.toFixed(2) + ');box-shadow:0 0 ' + Math.round(8 * a) + 'px rgba(109,213,220,' + (a * .6).toFixed(2) + ')' : "") + '"></div>'; }
+  }
+  $("carte").innerHTML = h;
+}
+function gens(){
+  const P = periode, L = D.personnes.filter((g) => g[P] > 0).sort((a, b) => b[P] - a[P]).slice(0, 10), m = Math.max(1, ...L.map((g) => g[P]));
+  $("gensTitre").textContent = "Personnes · " + PERIODES[P];
+  $("gens").innerHTML = L.length ? L.map((g) => '<div class="g" title="' + esc(g.nom) + ' · ' + g.outils.map(nomOutil).join(", ") + ' · dernière ' + depuis(g.dernier) + '"><span class="q">' + esc(g.qui) + '</span><span class="b"><i style="width:' + (g[P] / m * 100).toFixed(1) + '%"></i></span><span class="n">' + g[P] + '</span></div>').join("")
+    : '<div class="vide" style="padding:6px 0">Personne ' + PERIODES[P] + '.</div>';
+}
+function jauge(v, lib){
+  const r = 34, c = Math.PI * r, f = v == null ? 0 : v / 5, col = v == null ? "#4F7385" : v >= 4 ? "#7BE0A8" : v >= 3 ? "#E8C27A" : "#FF7A7A";
+  return '<div class="jauge"><svg viewBox="0 0 92 56"><path d="M12 48 A34 34 0 0 1 80 48" fill="none" stroke="rgba(109,213,220,.12)" stroke-width="7" stroke-linecap="round"/>'
+    + '<path d="M12 48 A34 34 0 0 1 80 48" fill="none" stroke="' + col + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '" style="filter:drop-shadow(0 0 4px ' + col + ')"/>'
+    + '<text x="46" y="46" text-anchor="middle" font-family="Orbitron" font-weight="700" font-size="16" fill="#DCEEF2">' + (v == null ? "—" : String(v).replace(".", ",")) + '</text></svg><div class="l">' + esc(lib) + '</div></div>';
+}
+function essais(){
+  const E = D.test;
+  $("jauges").innerHTML = Object.values(E.notes).map((n) => jauge(n.moyenne, n.libelle)).join("");
+  $("eRet").textContent = fmtN(E.retours); $("eNon").textContent = fmtN(E.non_traites); $("eNon").style.color = E.non_traites ? "var(--ambre)" : "";
+  const e7 = E.erreurs.reduce((a, x) => a + x.sept, 0);
+  $("eErr").textContent = fmtN(e7); $("eErr").style.color = e7 ? "var(--ambre)" : "var(--vert)";
+  $("eErrS").textContent = E.erreurs.filter((x) => x.sept).map((x) => nomOutil(x.outil) + " " + x.sept).join(" · ") || "aucune";
+  const tv = E.vote.reduce((a, x) => a + x.voix, 0), mv = Math.max(1, ...E.vote.map((x) => x.voix));
+  $("vote").innerHTML = E.vote.length ? E.vote.map((x) => '<div class="r"><div class="t"><span>' + esc(x.nom) + '</span><span>' + x.voix + ' voix</span></div><div class="b"><i style="width:' + (x.voix / mv * 100).toFixed(0) + '%"></i></div></div>').join("") + '<div class="chiffre" style="border:0;padding:0;background:none"><div class="s">' + tv + ' votant' + (tv > 1 ? "s" : "") + '</div></div>' : '<div class="vide">Pas de vote ouvert.</div>';
+  $("erreurs").innerHTML = E.dernieres_erreurs.length ? E.dernieres_erreurs.slice(0, 5).map((x) => '<div class="e"><b>' + esc(nomOutil(x.outil)) + '</b> · ' + esc(x.qui) + ' · ' + depuis(x.le) + '<span class="m">' + esc(x.message || "") + '</span></div>').join("") : '<div class="rien">✓ Aucune erreur notée.</div>';
+  $("essaisDroite").textContent = Object.keys(E.outils).length + " outils à l'essai";
+}
+function bandeau(){
+  const L = D.flux.slice(0, 18);
+  const items = L.length ? L.map((x) => '<span class="' + (x.genre === "erreur" ? "err" : "") + '">' + fmtH(x.le).slice(0, 5) + ' · <b>' + esc(x.qui) + '</b> ' + (x.genre === "erreur" ? "erreur" : x.genre === "retour" ? "avis" : "ouvre") + ' <b>' + esc(nomOutil(x.outil)) + '</b></span>').join("")
+    : '<span>Aucun mouvement noté pour l\'instant.</span>';
+  const T = D.total;
+  const resume = '<span>OUVERTURES 24 H <b>' + fmtN(T.j) + '</b></span><span>SEMAINE <b>' + fmtN(T.s) + '</b></span><span>MOIS <b>' + fmtN(T.m) + '</b></span><span>PERSONNES DU MOIS <b>' + fmtN(T.pm) + '</b></span>';
+  $("piste").innerHTML = (resume + items).repeat(2);
+}
+
+/* ---------------- nouveautés : impulsions sur les fils ---------------- */
+const cleFlux = (x) => x.le + "|" + x.outil + "|" + x.qui + "|" + x.genre;
+function nouveautes(){
+  const neufs = D.flux.filter((x) => !vus.has(cleFlux(x)));
+  D.flux.forEach((x) => vus.add(cleFlux(x)));
+  let liste = premier ? D.flux.filter((x) => Date.now() - new Date(x.le).getTime() < 15 * 60e3) : neufs;
+  liste.slice(0, 12).reverse().forEach((x, i) => setTimeout(() => impulsion(x.outil, x.genre), i * 700));
+  premier = false;
+}
+function impulsion(outil, genre){
+  const v = document.querySelector('.voie[data-o="' + CSS.escape(outil) + '"]');
+  if(v){ v.classList.add("flash"); setTimeout(() => v.classList.remove("flash"), 1600); }
+  impulsions.push({outil, t:0, err: genre === "erreur"});
+}
+
+/* ---------------- sphère filaire + fils (canvas) ---------------- */
+const toile = $("toile"), ctx = toile.getContext("2d");
+let W = 0, H = 0, R = 0, CX = 0, CY = 0, fils = [], impulsions = [], angle = 0, dpr = 1;
+const POINTS = (() => { const n = 220, out = [], g = Math.PI * (3 - Math.sqrt(5)); for(let i = 0; i < n; i++){ const y = 1 - (i / (n - 1)) * 2, r = Math.sqrt(1 - y * y), t = g * i; out.push([Math.cos(t) * r, y, Math.sin(t) * r]); } return out; })();
+const ARETES = (() => { const a = []; for(let i = 0; i < POINTS.length; i++) for(let j = i + 1; j < POINTS.length; j++){ const p = POINTS[i], q = POINTS[j]; const d = (p[0]-q[0])**2 + (p[1]-q[1])**2 + (p[2]-q[2])**2; if(d < 0.09) a.push([i, j]); } return a; })();
+const SATELLITES = Array.from({length:3}, (_, i) => ({r:1.32 + i * .18, v:.004 + i * .0025, a:i * 2.1, tilt:.35 - i * .3}));
+function placerFils(){
+  const corps = $("noyauCorps").getBoundingClientRect(), zone = $("sphereZone").getBoundingClientRect();
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = corps.width; H = corps.height; toile.width = W * dpr; toile.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const etroit = window.innerWidth <= 860;
+  CX = zone.left - corps.left + zone.width / 2; CY = zone.top - corps.top + zone.height * (etroit ? .5 : .46);
+  R = Math.max(60, Math.min(zone.width * .36, zone.height * .36, 170));
+  fils = etroit ? [] : [...document.querySelectorAll(".voie")].map((v) => { const b = v.getBoundingClientRect(); return {outil: v.dataset.o, x: b.left - corps.left, y: b.top - corps.top + b.height / 2, c: couleurOutil[v.dataset.o]}; });
+}
+function pointFil(f, t){
+  const x0 = CX + R * .98, y0 = CY + (f.y - CY) * .12, x3 = f.x - 4, y3 = f.y, x1 = x0 + (x3 - x0) * .45, y1 = y0, x2 = x0 + (x3 - x0) * .55, y2 = y3;
+  const u = 1 - t; return [u*u*u*x0 + 3*u*u*t*x1 + 3*u*t*t*x2 + t*t*t*x3, u*u*u*y0 + 3*u*u*t*y1 + 3*u*t*t*y2 + t*t*t*y3];
+}
+function cadre(){
+  ctx.clearRect(0, 0, W, H);
+  if(!W){ requestAnimationFrame(cadre); return; }
+  angle += 0.0035;
+  // halo
+  const halo = ctx.createRadialGradient(CX, CY, R * .2, CX, CY, R * 1.6);
+  halo.addColorStop(0, "rgba(232,194,122,.16)"); halo.addColorStop(.5, "rgba(109,213,220,.06)"); halo.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(CX, CY, R * 1.6, 0, Math.PI * 2); ctx.fill();
+  // anneaux de cadran
+  ctx.save(); ctx.translate(CX, CY);
+  ctx.strokeStyle = "rgba(109,213,220,.28)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(0, 0, R * 1.22, -angle * 2, -angle * 2 + Math.PI * 1.3); ctx.stroke();
+  ctx.strokeStyle = "rgba(109,213,220,.14)";
+  ctx.beginPath(); ctx.arc(0, 0, R * 1.38, angle * 1.4, angle * 1.4 + Math.PI * .7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, R * 1.38, angle * 1.4 + Math.PI, angle * 1.4 + Math.PI * 1.5); ctx.stroke();
+  for(let i = 0; i < 72; i++){ const a = i / 72 * Math.PI * 2 + angle * .5, l = i % 6 === 0 ? 8 : 3; ctx.strokeStyle = i % 6 === 0 ? "rgba(109,213,220,.5)" : "rgba(109,213,220,.18)";
+    ctx.beginPath(); ctx.moveTo(Math.cos(a) * R * 1.08, Math.sin(a) * R * 1.08); ctx.lineTo(Math.cos(a) * (R * 1.08 + l), Math.sin(a) * (R * 1.08 + l)); ctx.stroke(); }
+  ctx.restore();
+  // sphère
+  const ca = Math.cos(angle), sa = Math.sin(angle), inc = .38, ci = Math.cos(inc), si = Math.sin(inc);
+  const proj = POINTS.map((p) => { let x = p[0] * ca - p[2] * sa, z = p[0] * sa + p[2] * ca, y = p[1]; const y2 = y * ci - z * si, z2 = y * si + z * ci; return [CX + x * R, CY + y2 * R, z2]; });
+  ctx.lineWidth = .9;
+  for(const [i, j] of ARETES){ const p = proj[i], q = proj[j], z = (p[2] + q[2]) / 2, a = .14 + .62 * ((z + 1) / 2);
+    ctx.strokeStyle = "rgba(232,194,122," + a.toFixed(3) + ")"; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+  for(const p of proj){ const a = .3 + .7 * ((p[2] + 1) / 2); ctx.fillStyle = "rgba(255,226,170," + a.toFixed(3) + ")"; ctx.fillRect(p[0] - 1.1, p[1] - 1.1, 2.2, 2.2); }
+  // satellites
+  for(const s of SATELLITES){ s.a += s.v * (0.6 + vitesseEngr * .4); const x = Math.cos(s.a) * R * s.r, y = Math.sin(s.a) * R * s.r * s.tilt;
+    ctx.fillStyle = s.r > 1.5 ? "#6FA8FF" : "#F2B35B"; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(CX + x, CY + y, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; }
+  // fils vers les voies
+  for(const f of fils){
+    ctx.strokeStyle = f.c + "55"; ctx.lineWidth = 1.1; ctx.beginPath();
+    for(let k = 0; k <= 30; k++){ const [x, y] = pointFil(f, k / 30); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+    const [ex, ey] = pointFil(f, 1); ctx.fillStyle = f.c; ctx.fillRect(ex - 3, ey - 3, 6, 6);
+  }
+  // impulsions (une par ouverture réelle reçue)
+  impulsions = impulsions.filter((p) => p.t <= 1.02);
+  for(const p of impulsions){
+    p.t += 0.012; const f = fils.find((x) => x.outil === p.outil); if(!f) continue;
+    const col = p.err ? "#FF7A7A" : f.c;
+    for(let k = 0; k < 7; k++){ const t = p.t - k * .018; if(t < 0) continue; const [x, y] = pointFil(f, Math.min(1, t));
+      ctx.fillStyle = col; ctx.globalAlpha = 1 - k / 7; ctx.shadowColor = col; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(x, y, 3.4 - k * .35, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  }
+  requestAnimationFrame(cadre);
+}
+window.addEventListener("resize", () => requestAnimationFrame(placerFils));
+requestAnimationFrame(cadre);
+
+/* ---------------- engrenages (vitesse = activité des 24 dernières heures) ---------------- */
+let vitesseEngr = .3;
+function roue(dents, rExt, rInt){ let d = ""; const n = dents * 2; for(let i = 0; i < n; i++){ const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, r = i % 2 ? rInt : rExt;
+  const pa = [Math.cos(a0 + .06) * r, Math.sin(a0 + .06) * r], pb = [Math.cos(a1 - .06) * r, Math.sin(a1 - .06) * r]; d += (i ? "L" : "M") + pa[0].toFixed(2) + " " + pa[1].toFixed(2) + "L" + pb[0].toFixed(2) + " " + pb[1].toFixed(2); } return d + "Z"; }
+const ROUES = [ {x:40, y:56, dents:16, r:32, c:"#6DD5DC", sens:1}, {x:92, y:36, dents:10, r:20, c:"#E8C27A", sens:-1}, {x:121, y:74, dents:8, r:16, c:"#7BE0A8", sens:1} ];
+$("engr").innerHTML = ROUES.map((w, i) => '<g transform="translate(' + w.x + ' ' + w.y + ')"><g id="roue' + i + '"><path d="' + roue(w.dents, w.r, w.r - 5) + '" fill="none" stroke="' + w.c + '" stroke-width="1.6" style="filter:drop-shadow(0 0 3px ' + w.c + ')"/>'
+  + '<circle r="' + (w.r * .55) + '" fill="none" stroke="' + w.c + '" stroke-opacity=".5"/><circle r="3" fill="' + w.c + '"/>'
+  + [0, 1, 2].map((k) => { const a = k / 3 * Math.PI * 2; return '<line x1="0" y1="0" x2="' + (Math.cos(a) * w.r * .55).toFixed(1) + '" y2="' + (Math.sin(a) * w.r * .55).toFixed(1) + '" stroke="' + w.c + '" stroke-opacity=".5"/>'; }).join("") + '</g></g>').join("");
+let rot = 0;
+(function tourner(){ rot += vitesseEngr; ROUES.forEach((w, i) => { const g = $("roue" + i); if(g) g.setAttribute("transform", "rotate(" + (rot * w.sens * (16 / w.dents)).toFixed(2) + ")"); }); requestAnimationFrame(tourner); })();
+
+/* ---------------- démonstration (?demo) : données fictives ---------------- */
+let demoEtat = null;
+function demoDonnees(){
+  prenom = "Jean-François";
+  const outils = ["travaux","histo","paint","redpar","vitis","partage","fusion","marteau","countdown","coffee","risques","apostille","plume"];
+  const qui = ["JFD","CBE","EBR","AMA","LTH","SPI","NGO","MRV","PDU","KLE"];
+  const now = Date.now(), tests = {histo:"HISTO", paint:"PAINT", redpar:"REDPAR", travaux:"TRAVAUX", vitis:"VITIS", partage:"PARTAGE"};
+  if(!demoEtat){
+    const ev = [];
+    for(let i = 0; i < 900; i++){ const age = Math.pow(Math.random(), 1.6) * 30 * 864e5; let d = new Date(now - age); const h = 8 + Math.floor(Math.random() * 11); d.setHours(h, Math.floor(Math.random() * 60));
+      if(d.getTime() > now) d = new Date(now - Math.random() * 3600e3); const o = outils[Math.min(outils.length - 1, Math.floor(Math.pow(Math.random(), 1.7) * outils.length))];
+      ev.push({le: d.toISOString(), outil: o, qui: qui[Math.floor(Math.pow(Math.random(), 1.4) * qui.length)], source: tests[o] ? "test" : "lanceur", genre: "ouverture"}); }
+    demoEtat = {ev, err: [{le: new Date(now - 5400e3).toISOString(), outil: "histo", message: "Lecture du Drive impossible : délai dépassé", qui: "CBE", genre: "erreur"},
+      {le: new Date(now - 26 * 3600e3).toISOString(), outil: "travaux", message: "Parcelle introuvable dans le cadastre", qui: "EBR", genre: "erreur"}]};
+  }
+  // un mouvement nouveau à chaque actualisation
+  const o = outils[Math.floor(Math.random() * 6)];
+  demoEtat.ev.push({le: new Date().toISOString(), outil: o, qui: qui[Math.floor(Math.random() * qui.length)], source: tests[o] ? "test" : "lanceur", genre: "ouverture"});
+  const ev = demoEtat.ev, lundi = new Date(); lundi.setHours(0, 0, 0, 0); lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7));
+  const mois = new Date(); mois.setDate(1); mois.setHours(0, 0, 0, 0);
+  const dans = (x, p) => { const t = new Date(x.le).getTime(); return p === "j" ? now - t < 864e5 : p === "s" ? t >= lundi : p === "m" ? t >= mois : true; };
+  const total = {}; ["j","s","m","t"].forEach((p) => { const f = ev.filter((x) => dans(x, p)); total[p] = f.length; total["p" + p] = new Set(f.map((x) => x.qui)).size; });
+  const outs = outils.map((id) => { const f = ev.filter((x) => x.outil === id); const r = {id, personnes: new Set(f.map((x) => x.qui)).size, dernier: f.length ? f.map((x) => x.le).sort().pop() : null,
+    sources: {lanceur: 0, test: 0, phare: 0}, test: !!tests[id], niveau: tests[id] ? (id === "vitis" || id === "partage" ? "maitre" : "test") : null, erreurs: demoEtat.err.filter((e) => e.outil === id).length, retours: 0};
+    ["j","s","m","t"].forEach((p) => r[p] = f.filter((x) => dans(x, p)).length); return r; }).filter((o) => o.t);
+  const jours = [], jm = {}; ev.forEach((x) => { const k = x.outil + "|" + new Date(x.le).toLocaleDateString("sv-SE", {timeZone:"Europe/Paris"}); jm[k] = (jm[k] || 0) + 1; });
+  Object.entries(jm).forEach(([k, n]) => { const [outil, jour] = k.split("|"); jours.push({outil, jour, n}); });
+  const hm = {}; ev.forEach((x) => { const d = new Date(x.le), k = ((d.getDay() + 6) % 7 + 1) + "-" + d.getHours(); hm[k] = (hm[k] || 0) + 1; });
+  const heures = Object.entries(hm).map(([k, n]) => ({d: +k.split("-")[0], h: +k.split("-")[1], n}));
+  const personnes = qui.map((q) => { const f = ev.filter((x) => x.qui === q); const r = {qui: q, nom: q, outils: [...new Set(f.map((x) => x.outil))], dernier: f.map((x) => x.le).sort().pop()}; ["j","s","m","t"].forEach((p) => r[p] = f.filter((x) => dans(x, p)).length); return r; });
+  const flux = ev.concat(demoEtat.err).sort((a, b) => (a.le < b.le ? 1 : -1)).slice(0, 80);
+  return { maintenant: new Date().toISOString(), depuis: ev.map((x) => x.le).sort()[0], total, testeurs_actifs: 7, outils: outs, jours, heures, personnes, flux,
+    test: { outils: tests, erreurs: [{outil: "histo", t: 3, sept: 1}, {outil: "travaux", t: 2, sept: 1}], dernieres_erreurs: demoEtat.err,
+      retours: 14, non_traites: 3, temps_gagne_minutes: 412,
+      notes: {ergonomie:{libelle:"Ergonomie", moyenne:4.2}, facilite:{libelle:"Facilité de prise en main", moyenne:3.9}, rapidite:{libelle:"Rapidité", moyenne:3.4}, fiabilite:{libelle:"Fiabilité des résultats", moyenne:4.5}, utilite:{libelle:"Utilité au quotidien", moyenne:4.7}},
+      vote: [{id:"moneta", nom:"MONETA", voix:5}, {id:"countdown", nom:"COUNTDOWN", voix:3}, {id:"consult", nom:"CONSULT", voix:1}] } };
+}
+
+actualiser();
+setInterval(() => { if(prochain <= 0 && $("voile").hidden && !DEMO) actualiser(); }, 1000);
+if(DEMO) setInterval(actualiser, 8000);
+</script>
+</body>
+</html>
