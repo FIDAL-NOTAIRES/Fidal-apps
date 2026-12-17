@@ -65,7 +65,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
 
 /* ---------- grille ---------- */
 .grille{display:grid;gap:14px;margin-top:14px;grid-template-columns:330px minmax(0,1fr) minmax(0,1fr);grid-template-areas:
-  "pilote noyau noyau" "pilote journal chaleur" "essais essais essais"}
+  "pilote noyau noyau" "pilote journal chaleur" "essais essais essais" "claude claude claude"}
 .panneau{position:relative;background:var(--panneau);border:1px solid var(--bord);border-radius:6px;padding:14px 16px;backdrop-filter:blur(6px);
   box-shadow:0 0 0 1px rgba(0,0,0,.2) inset, 0 10px 40px rgba(0,0,0,.25)}
 .panneau::before,.panneau::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--cyan);opacity:.7}
@@ -170,6 +170,34 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
 .erreurs .e .m{color:var(--texte);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .erreurs .rien{font-family:var(--mono);font-size:12px;color:var(--vert)}
 
+/* ---------- consommation Claude ---------- */
+.claude{grid-area:claude}
+.claude-corps{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px}
+.lic{display:flex;flex-direction:column;gap:10px}
+.badge.premium{color:#1d1204;background:var(--or)}
+.badge.standard{color:#04121c;background:rgba(109,213,220,.75)}
+.badge.sans{color:var(--doux);background:rgba(109,213,220,.08);border:1px solid var(--bord)}
+.cl-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+.cl-table th{font-weight:400;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--doux);text-align:right;padding:4px 8px;border-bottom:1px solid var(--bord);white-space:nowrap}
+.cl-table th:first-child,.cl-table td:first-child{text-align:left}
+.cl-table td{padding:6px 8px;border-bottom:1px dashed rgba(109,213,220,.1);text-align:right;color:var(--texte);white-space:nowrap}
+.cl-table td .nm{color:var(--glace)}
+.cl-table td .em{display:block;color:var(--tres-doux);font-size:10.5px}
+.cl-table td.barre{width:22%;min-width:120px}
+.cl-table td.barre .b{width:100%;min-width:120px;height:9px;border-radius:2px;background:rgba(109,213,220,.08);overflow:hidden;display:flex}
+.cl-table td.barre .b i{display:block;height:100%}
+.cl-table tr.inactif td{color:var(--ambre)}
+.cl-table td svg{width:90px;height:22px;display:block;margin-left:auto}
+.cl-scroll{overflow-x:auto}
+.legende{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--doux);margin:8px 0 0}
+.legende i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.depot{margin-top:14px;font-family:var(--mono);font-size:12px;color:var(--doux)}
+.depot summary{cursor:pointer;color:var(--glace);letter-spacing:.08em}
+.depot textarea{width:100%;min-height:110px;margin-top:8px;background:rgba(5,15,28,.7);color:var(--texte);border:1px solid var(--bord);border-radius:4px;padding:8px;font-family:var(--mono);font-size:12px}
+.depot button{margin-top:8px;font-family:var(--mono);letter-spacing:.08em;background:var(--cyan);color:#04121c;border:0;border-radius:4px;padding:8px 14px;cursor:pointer}
+.depot .msg{margin-left:10px}
+@media (max-width:860px){ .claude-corps{grid-template-columns:minmax(0,1fr)} }
+
 /* ---------- voile (connexion, refus) ---------- */
 .voile{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(3,9,18,.86);backdrop-filter:blur(6px)}
 .voile[hidden]{display:none}
@@ -179,12 +207,12 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
 .voile a{display:inline-block;font-family:var(--mono);letter-spacing:.1em;color:#04121c;background:var(--cyan);padding:9px 16px;border-radius:4px;text-decoration:none}
 
 @media (max-width:1250px){
-  .grille{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"pilote noyau" "journal chaleur" "essais essais"}
+  .grille{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"pilote noyau" "journal chaleur" "essais essais" "claude claude"}
   .essais-corps{grid-template-columns:1fr 1fr}
 }
 @media (max-width:860px){
   .ecran{padding:10px 16px 18px}
-  .grille{grid-template-columns:minmax(0,1fr);grid-template-areas:"pilote" "noyau" "journal" "chaleur" "essais"}
+  .grille{grid-template-columns:minmax(0,1fr);grid-template-areas:"pilote" "noyau" "journal" "chaleur" "essais" "claude"}
   .noyau-corps{grid-template-columns:minmax(0,1fr);height:auto}
   .sphere-zone{min-height:300px}
   .essais-corps{grid-template-columns:minmax(0,1fr)}
@@ -284,6 +312,21 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
         <div class="erreurs"><div class="sous" style="margin-top:0">Dernières erreurs</div><div id="erreurs"></div></div>
       </div>
     </section>
+    <!-- consommation Claude par utilisateur -->
+    <section class="panneau claude">
+      <h2 class="titre">Claude <em>· consommation par utilisateur · selon la licence</em><span class="droite" id="claudeDroite"></span></h2>
+      <div class="claude-corps">
+        <div class="lic" id="claudeLic"></div>
+        <div>
+          <div class="cl-scroll"><table class="cl-table" id="claudeTable"></table></div>
+          <div class="legende"><span><i style="background:#6DD5DC"></i>Conversation</span><span><i style="background:#E8C27A"></i>Cowork</span><span><i style="background:#B79CFF"></i>Sessions Code</span><span>Messages : conversation et Cowork unifiés</span><span>Évolution : total des relevés hebdomadaires</span></div>
+          <details class="depot" id="depot"><summary>Déposer un relevé (le robot du lundi le fait seul)</summary>
+            <textarea id="depotTexte" placeholder='{"jour":"2026-12-21","periode":"30j","membres":[{"email":"…","nom":"…","licence":"Premium","conversation":141,"cowork":77,"code":0,"unifie":3786}]}'></textarea>
+            <button type="button" id="depotOk">ENREGISTRER LE RELEVÉ</button><span class="msg" id="depotMsg"></span>
+          </details>
+        </div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -378,7 +421,7 @@ function dessiner(){
   vitesseEngr = 0.25 + Math.min(1.75, (T.j || 0) / 20);
   $("noyauDroite").textContent = "depuis le " + (D.depuis ? fmtJ(D.depuis) : "—");
   $("sphereLeg").innerHTML = "<b>" + fmtN(T.t) + "</b> ouvertures au total<br><b>" + fmtN(T.pt) + "</b> personnes · <b>" + D.outils.length + "</b> outils";
-  voies(); journal(); carte(); gens(); essais(); bandeau();
+  voies(); journal(); carte(); gens(); essais(); claude(); bandeau();
   requestAnimationFrame(placerFils);
 }
 function serie(id){
@@ -455,6 +498,50 @@ function essais(){
   $("erreurs").innerHTML = E.dernieres_erreurs.length ? E.dernieres_erreurs.slice(0, 5).map((x) => '<div class="e"><b>' + esc(nomOutil(x.outil)) + '</b> · ' + esc(x.qui) + ' · ' + depuis(x.le) + '<span class="m">' + esc(x.message || "") + '</span></div>').join("") : '<div class="rien">✓ Aucune erreur notée.</div>';
   $("essaisDroite").textContent = Object.keys(E.outils).length + " outils à l'essai";
 }
+/* ---- consommation Claude par utilisateur (relevé hebdomadaire de l'Analytique de claude.ai, formule Team) ---- */
+const LIC = {premium:"PREMIUM", standard:"STANDARD"};
+function claude(){
+  const C = D.claude || {membres: []}, M = C.membres || [];
+  $("claudeDroite").textContent = C.dernier ? "relevé du " + new Date(C.dernier + "T12:00:00").toLocaleDateString("fr-FR", {day:"2-digit", month:"2-digit", year:"numeric"}) + " · activité sur " + (C.periode || "30j").replace("j", " jours") : "aucun relevé";
+  if(!M.length){
+    $("claudeLic").innerHTML = '<div class="vide">Aucun relevé pour l\'instant.<br>Le robot du lundi lit l\'Analytique de claude.ai et dépose ici la consommation de chacun, avec sa licence.</div>';
+    $("claudeTable").innerHTML = ""; return;
+  }
+  const tot = (m) => (m.conversation || 0) + (m.cowork || 0) + (m.code || 0);
+  const parLic = {premium: [], standard: [], autre: []};
+  M.forEach((m) => (parLic[m.licence] || parLic.autre).push(m));
+  const bloc = (k, lib, cls) => { const L = parLic[k]; if(!L.length) return ""; const act = L.filter((m) => tot(m) > 0 || (m.unifie || 0) > 0).length, t = L.reduce((a, m) => a + tot(m), 0);
+    return '<div class="chiffre"><div class="v">' + L.length + ' <small>siège' + (L.length > 1 ? "s" : "") + '</small></div><div class="l"><span class="badge ' + cls + '" style="margin:0">' + lib + '</span></div>'
+      + '<div class="s">' + act + ' actif' + (act > 1 ? "s" : "") + ' · ' + fmtN(t) + ' activités · ' + (L.length ? fmtN(Math.round(t / L.length)) : 0) + ' par siège</div></div>'; };
+  const inactifs = M.filter((m) => tot(m) === 0 && !(m.unifie > 0));
+  $("claudeLic").innerHTML = bloc("premium", "PREMIUM", "premium") + bloc("standard", "STANDARD", "standard") + bloc("autre", "SANS LICENCE LUE", "sans")
+    + '<div class="chiffre"><div class="v" style="color:' + (inactifs.length ? "var(--ambre)" : "var(--vert)") + '">' + inactifs.length + '</div><div class="l">Licences sans activité</div><div class="s">' + (inactifs.map((m) => esc(m.qui)).join(" · ") || "toutes utilisées") + '</div></div>';
+  const L = M.slice().sort((a, b) => (tot(b) - tot(a)) || ((b.unifie || 0) - (a.unifie || 0))), mx = Math.max(1, ...L.map(tot));
+  const f = (v) => v == null ? '<span style="color:var(--tres-doux)">—</span>' : fmtN(v);
+  $("claudeTable").innerHTML = '<thead><tr><th>Utilisateur</th><th>Licence</th><th>Conversation</th><th>Cowork</th><th>Code</th><th>Messages</th><th>Répartition</th><th>Évolution</th></tr></thead><tbody>'
+    + L.map((m) => { const t = tot(m), w = (v) => ((v || 0) / mx * 100).toFixed(1) + "%";
+      const ser = (m.serie || []).map((v) => v == null ? 0 : v);
+      return '<tr class="' + (t === 0 && !(m.unifie > 0) ? "inactif" : "") + '"><td><span class="nm">' + esc(m.nom) + '</span><span class="em">' + esc(m.email) + (m.carnet ? "" : " · hors CARNET") + '</span></td>'
+        + '<td>' + (m.licence ? '<span class="badge ' + m.licence + '" style="margin:0">' + LIC[m.licence] + '</span>' : '<span class="badge sans" style="margin:0">?</span>') + '</td>'
+        + '<td>' + f(m.conversation) + '</td><td>' + f(m.cowork) + '</td><td>' + f(m.code) + '</td><td>' + f(m.unifie) + '</td>'
+        + '<td class="barre"><div class="b"><i style="width:' + w(m.conversation) + ';background:#6DD5DC"></i><i style="width:' + w(m.cowork) + ';background:#E8C27A"></i><i style="width:' + w(m.code) + ';background:#B79CFF"></i></div></td>'
+        + '<td>' + (ser.length > 1 ? courbe(ser, m.licence === "premium" ? "#E8C27A" : "#6DD5DC") : '<span style="color:var(--tres-doux)">1 relevé</span>') + '</td></tr>'; }).join("") + '</tbody>';
+}
+$("depotOk").onclick = async () => {
+  const msg = $("depotMsg"); let releve;
+  try{ releve = JSON.parse($("depotTexte").value); }catch(e){ msg.textContent = "Texte illisible : il faut le relevé au format attendu."; return; }
+  if(DEMO){ msg.textContent = "Démonstration : rien n'est enregistré."; return; }
+  const S = session(); if(!S || !S.jeton){ msg.textContent = "Connexion requise."; return; }
+  msg.textContent = "Enregistrement…";
+  try{
+    const r = await fetch(CARNET, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({action:"u_claude_import", jeton:S.jeton, releve})});
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok) throw new Error(d.erreur || ("Erreur " + r.status));
+    msg.textContent = "RELEVÉ ENREGISTRÉ : " + d.enregistres + " membres (" + d.reconnus + " reconnus dans CARNET)" + (d.ecartes && d.ecartes.length ? " · écartés : " + d.ecartes.join(", ") : "") + ".";
+    $("depotTexte").value = ""; prochain = 0; actualiser();
+  }catch(e){ msg.textContent = "Échec : " + e.message; }
+};
+
 function bandeau(){
   const L = D.flux.slice(0, 18);
   const items = L.length ? L.map((x) => '<span class="' + (x.genre === "erreur" ? "err" : "") + '">' + fmtH(x.le).slice(0, 5) + ' · <b>' + esc(x.qui) + '</b> ' + (x.genre === "erreur" ? "erreur" : x.genre === "retour" ? "avis" : "ouvre") + ' <b>' + esc(nomOutil(x.outil)) + '</b></span>').join("")
@@ -589,6 +676,13 @@ function demoDonnees(){
   const personnes = qui.map((q) => { const f = ev.filter((x) => x.qui === q); const r = {qui: q, nom: q, outils: [...new Set(f.map((x) => x.outil))], dernier: f.map((x) => x.le).sort().pop()}; ["j","s","m","t"].forEach((p) => r[p] = f.filter((x) => dans(x, p)).length); return r; });
   const flux = ev.concat(demoEtat.err).sort((a, b) => (a.le < b.le ? 1 : -1)).slice(0, 80);
   return { maintenant: new Date().toISOString(), depuis: ev.map((x) => x.le).sort()[0], total, testeurs_actifs: 7, outils: outs, jours, heures, personnes, flux,
+    claude: { jours: ["2026-11-23","2026-11-30","2026-12-07","2026-12-14"], dernier: "2026-12-14", periode: "30j", membres: [
+      {qui:"JFD", nom:"Jean-François Dumetz", email:"jfd@exemple.fr", carnet:true, licence:"premium", conversation:141, cowork:77, code:0, unifie:3786, serie:[150,170,196,218]},
+      {qui:"CG", nom:"Charles", email:"cg@exemple.fr", carnet:true, licence:"standard", conversation:68, cowork:1, code:0, unifie:161, serie:[40,52,60,69]},
+      {qui:"PH", nom:"Pierre", email:"ph@exemple.fr", carnet:true, licence:"standard", conversation:37, cowork:0, code:0, unifie:25, serie:[20,30,33,37]},
+      {qui:"AM", nom:"Alexia", email:"am@exemple.fr", carnet:true, licence:"standard", conversation:4, cowork:34, code:0, unifie:85, serie:[10,22,30,38]},
+      {qui:"OF", nom:"Ophélie", email:"of@exemple.fr", carnet:true, licence:"standard", conversation:1, cowork:39, code:0, unifie:55, serie:[5,18,30,40]},
+      {qui:"CB", nom:"Camille", email:"cb@exemple.fr", carnet:false, licence:"standard", conversation:0, cowork:0, code:0, unifie:0, serie:[2,1,0,0]} ] },
     test: { outils: tests, erreurs: [{outil: "histo", t: 3, sept: 1}, {outil: "travaux", t: 2, sept: 1}], dernieres_erreurs: demoEtat.err,
       retours: 14, non_traites: 3, temps_gagne_minutes: 412,
       notes: {ergonomie:{libelle:"Ergonomie", moyenne:4.2}, facilite:{libelle:"Facilité de prise en main", moyenne:3.9}, rapidite:{libelle:"Rapidité", moyenne:3.4}, fiabilite:{libelle:"Fiabilité des résultats", moyenne:4.5}, utilite:{libelle:"Utilité au quotidien", moyenne:4.7}},
