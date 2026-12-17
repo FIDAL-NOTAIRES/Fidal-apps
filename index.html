@@ -1110,6 +1110,8 @@ function construireGrilleTest(){
     b.innerHTML = '<span class="tile" style="--accent-glow:rgba(78,152,160,.15)">' + a.icon + '</span><span class="name">' + a.name + '<small>' + a.tag + '</small></span>';
     b.addEventListener("click", () => openApp(a)); grid.appendChild(b);
   });
+  if(testEtat) testCartes();   /* 15/12/2026 : cartes de l'accueil (défi, vote, badges…) */
+  testEtatRafraichir();
 }
 function construireGrille(){
   grid.textContent = "";
@@ -1193,8 +1195,15 @@ setInterval(()=>{
   const mn = Math.ceil(reste / 60000), seuil = [15, 10, 5].filter(x => mn <= x).pop();
   if(seuil && !plageVus.has(seuil)){ [15, 10, 5].forEach(x => { if(x >= seuil) plageVus.add(x); }); avisFin(mn); }
 }, 20000);
+/* 15/12/2026 — GARDIEN : les outils gardés vérifient la connexion CARNET AVANT d'envoyer leur page ; ils la reçoivent dans
+   l'adresse (?acces=…), lue par leur serveur (le fragment #acces= n'arrive pas jusqu'à lui). Premier outil gardé : TRAVAUX. */
+const OUTILS_GARDES = ["travaux"];
 function adresseOutil(a){
   const S = ACCES.session;
+  if(a && a.url && OUTILS_GARDES.includes(a.id) && S && S.jeton && S.expire > Date.now()){
+    const k = a.url.indexOf("#"), base = k < 0 ? a.url : a.url.slice(0, k), frag = k < 0 ? "" : a.url.slice(k);
+    return base + (base.includes("?") ? "&" : "?") + "acces=" + encodeURIComponent(S.jeton) + frag;
+  }
   if(!a || !a.url || !OUTILS_VERIFIANT.includes(a.id) || !S || !S.jeton || !(S.expire > Date.now())) return a && a.url;
   return a.url.split("#")[0] + "#acces=" + encodeURIComponent(S.jeton);
 }
@@ -1349,6 +1358,237 @@ accesDemarrer();
 const RT_OUTILS = {histo:"HISTO", paint:"PAINT", redpar:"REDPAR", travaux:"TRAVAUX", vitis:"VITIS", partage:"PARTAGE"};
 const RT_CRITERES = {ergonomie:"Ergonomie", facilite:"Facilité de prise en main", rapidite:"Rapidité", fiabilite:"Fiabilité des résultats", utilite:"Utilité au quotidien"};
 const RT_COMM = {bien:"Ce qui fonctionne bien", bloque:"Ce qui bloque ou manque", idee:"Suggestion d’amélioration"};
+/* ==================================================================
+   15/12/2026 (JFD : « on code tout pour voir ce que ça donne ») — FIDAL Test, huit ajouts :
+   1) BADGES et RÉCOMPENSE : badges des premiers essais en bas de l'accueil, petite animation quand on en gagne un
+      et quand on envoie un avis ; 2) le GARDIEN de TRAVAUX reçoit la connexion dans l'adresse (?acces=) ;
+   3) FILIGRANE à votre nom sur les outils ouverts dans le cadre (nom, date, « Confidentiel — FIDAL Notaires ») ;
+   4) TEMPS GAGNÉ demandé dans le Retour de test, cumulé ; 5) « VOUS L'AVEZ DEMANDÉ, C'EST FAIT » : l'administrateur
+   marque un retour traité, le testeur le voit à sa visite suivante ; 6) PHOTO D'ÉCRAN jointe au retour ;
+   7) DÉFI DE LA SEMAINE ; 8) VOTE pour le prochain outil.
+   ================================================================== */
+const RT_SANS = [[5,"5 min"],[15,"15 min"],[30,"30 min"],[60,"1 h"],[120,"2 h"],[240,"une demi-journée"],[480,"une journée"],[960,"deux jours ou plus"]];
+const RT_AVEC = [[1,"1 min"],[5,"5 min"],[15,"15 min"],[30,"30 min"],[60,"1 h ou plus"]];
+function rtDuree(m){
+  m = Math.round(Number(m) || 0);
+  if(m >= 480 && m % 480 === 0) return (m / 480) + (m === 480 ? " journée" : " journées");
+  if(m < 60) return m + " min";
+  const h = Math.floor(m / 60), r = m % 60; return h + " h" + (r ? " " + String(r).padStart(2, "0") : "");
+}
+/* capture réduite dans le navigateur (1 400 px au plus, JPEG) pour rester sous 850 Ko */
+function rtReduire(f){
+  return new Promise((ok, ko) => {
+    const lecteur = new FileReader();
+    lecteur.onerror = ko;
+    lecteur.onload = () => {
+      const im = new Image(); im.onerror = ko;
+      im.onload = () => {
+        let l = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, 1400 / Math.max(l, h)), q = 0.75, sortie = "";
+        for(let i = 0; i < 6; i++){
+          const c = document.createElement("canvas"); c.width = Math.round(l * k); c.height = Math.round(h * k);
+          const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+          sortie = c.toDataURL("image/jpeg", q);
+          if(sortie.length <= 850000) return ok(sortie);
+          k *= 0.8; q = Math.max(0.5, q - 0.08);
+        }
+        ko(new Error("trop lourde"));
+      };
+      im.src = lecteur.result;
+    };
+    lecteur.readAsDataURL(f);
+  });
+}
+
+/* ---- 1) récompense : médaille qui apparaît au centre, quelques étincelles, puis s'efface ---- */
+function testRecompense(texte, signe){
+  let st = document.getElementById("style-recompense");
+  if(!st){
+    st = document.createElement("style"); st.id = "style-recompense";
+    st.textContent = "#recompense{position:fixed;inset:0;z-index:2147483100;display:grid;place-items:center;pointer-events:none}"
+      + "#recompense .rc{position:relative;background:#051F13;color:#E8EFF5;border:2px solid #E3CC7A;border-radius:16px;padding:22px 26px 18px;text-align:center;max-width:min(360px,calc(100% - 48px));box-shadow:0 24px 60px rgba(0,0,0,.5);font:16px/1.45 system-ui,sans-serif;animation:rc-in .45s cubic-bezier(.2,1.4,.4,1) both}"
+      + "#recompense .md{width:72px;height:72px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:34px;color:#072A1A;background:radial-gradient(circle at 35% 30%,#FFF1B8,#E3CC7A 55%,#B89A3E);box-shadow:0 0 0 4px #0C3D27,0 0 28px rgba(227,204,122,.55)}"
+      + "#recompense .et{position:absolute;left:50%;top:58px;width:8px;height:8px;border-radius:50%;background:#E3CC7A;opacity:0;animation:rc-et .9s ease-out .15s both}"
+      + "#recompense.sort .rc{animation:rc-out .35s ease-in both}"
+      + "@keyframes rc-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}@keyframes rc-out{to{opacity:0;transform:scale(.9)}}"
+      + "@keyframes rc-et{0%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy)))}}"
+      + "@media (prefers-reduced-motion:reduce){#recompense .rc,#recompense .et{animation:none}#recompense .et{display:none}}";
+    document.head.appendChild(st);
+  }
+  const vieux = document.getElementById("recompense"); if(vieux) vieux.remove();
+  const z = document.createElement("div"); z.id = "recompense"; z.setAttribute("role", "status"); z.setAttribute("aria-live", "polite");
+  let et = "";
+  for(let i = 0; i < 14; i++){ const a = i / 14 * Math.PI * 2, r = 70 + (i % 3) * 18; et += '<span class="et" style="--dx:' + Math.round(Math.cos(a) * r) + 'px;--dy:' + Math.round(Math.sin(a) * r) + 'px;background:' + (i % 2 ? "#6DD5DC" : "#E3CC7A") + '"></span>'; }
+  z.innerHTML = '<div class="rc">' + et + '<div class="md">' + rtEsc(signe || "★") + '</div><div>' + rtEsc(texte) + '</div></div>';
+  document.body.appendChild(z);
+  setTimeout(() => z.classList.add("sort"), 2300);
+  setTimeout(() => z.remove(), 2700);
+}
+
+/* ---- badges : calculés d'après t_etat (ouvertures et retours du testeur, défi, vote, temps gagné) ---- */
+const CLE_BADGES = "fidaltest.badges", CLE_FAITS_VUS = "fidaltest.faits-vus";
+const lireListe = k => { try{ return JSON.parse(localStorage.getItem(k) || "[]"); }catch(e){ return []; } };
+const ecrireListe = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+function testBadges(E){
+  const vis = testOutilsVisibles().map(a => a.id), ouverts = vis.filter(id => (E.ouvertures || {})[id] > 0);
+  const notes = new Set((E.retours || []).map(r => r.outil)), nbRet = (E.retours || []).length;
+  return [
+    {id:"premier-pas", signe:"👣", nom:"Premier pas", aide:"Ouvrir un premier outil", ok: ouverts.length > 0},
+    {id:"explorateur", signe:"🧭", nom:"Explorateur", aide:"Ouvrir chacun des outils à l’essai", ok: vis.length > 0 && ouverts.length === vis.length},
+    {id:"premier-avis", signe:"★", nom:"Premier avis", aide:"Envoyer un premier retour", ok: nbRet > 0},
+    {id:"critique", signe:"🖋", nom:"Critique avisé", aide:"Envoyer trois retours", ok: nbRet >= 3},
+    {id:"tour-complet", signe:"◎", nom:"Tour complet", aide:"Donner son avis sur chacun des outils", ok: vis.length > 0 && vis.every(id => notes.has(id))},
+    {id:"defi", signe:"⚑", nom:"Défi relevé", aide:"Relever un défi de la semaine", ok: !!testDefi(E).releve},
+    {id:"votant", signe:"✓", nom:"Votant", aide:"Voter pour le prochain outil", ok: !!(E.vote && E.vote.mon_choix)},
+    {id:"gain", signe:"⏱", nom:"Une heure gagnée", aide:"Déclarer une heure gagnée au total", ok: (E.temps_gagne_minutes || 0) >= 60}
+  ];
+}
+
+/* ---- 7) défi de la semaine : celui posé par l'administrateur, sinon un défi tournant chaque semaine ---- */
+const DEFIS = {
+  histo:   "Cette semaine, retracez avec HISTO la filiation d’une parcelle d’un de vos dossiers en cours.",
+  paint:   "Cette semaine, colorisez avec PAINT le plan d’une adresse d’un de vos dossiers.",
+  redpar:  "Cette semaine, cherchez avec REDPAR les parcelles d’une société cliente de l’étude.",
+  travaux: "Cette semaine, essayez TRAVAUX sur une parcelle d’un de vos dossiers en cours.",
+  vitis:   "Cette semaine, lancez VITIS sur une propriété viticole que vous connaissez.",
+  partage: "Cette semaine, déposez une bouteille dans PARTAGE ou réservez-en une."
+};
+function semaineIso(d){
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), j = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - j); const a = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t - a) / 86400000 + 1) / 7) + t.getUTCFullYear() * 100;
+}
+function debutSemaine(){ const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
+function testDefi(E){
+  const vis = testOutilsVisibles().map(a => a.id).filter(id => DEFIS[id]);
+  let texte = "", outil = null, depuis = debutSemaine();
+  if(E.defi && E.defi.texte){ texte = E.defi.texte; outil = E.defi.outil || null; if(E.defi.pose_le) depuis = new Date(Math.min(new Date(E.defi.pose_le), depuis)); }
+  else if(vis.length){ outil = vis[semaineIso(new Date()) % vis.length]; texte = DEFIS[outil]; }
+  if(!texte) return {};
+  const releve = (E.retours || []).some(r => (!outil || r.outil === outil) && new Date(r.le) >= depuis);
+  return {texte, outil, releve};
+}
+
+/* ---- cartes de l'accueil : « c'est fait », défi, vote, badges et temps gagné ---- */
+let testEtat = null, testBadgeEnAttente = null;
+function testStyleCartes(){
+  if(document.getElementById("style-cartes-test")) return;
+  const st = document.createElement("style"); st.id = "style-cartes-test";
+  st.textContent = ".carte-test{grid-column:1/-1;background:rgba(5,31,19,.82);border:1px solid #2F6349;border-radius:14px;padding:14px 16px;color:#E8EFF5;font:15px/1.45 system-ui,sans-serif;text-align:left}"
+    + ".carte-test h4{margin:0 0 6px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#E3CC7A}.carte-test p{margin:0 0 8px}"
+    + ".carte-test button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:0;cursor:pointer;background:#0C3D27;color:#E8EFF5}"
+    + ".carte-test .jaune{background:#E3CC7A;color:#072A1A}.carte-test.fait{border-left:4px solid #E3CC7A}.carte-test .fait-l{margin:6px 0;padding:8px 10px;background:#0C3D27;border-radius:8px}"
+    + ".carte-test .votes{display:flex;flex-direction:column;gap:8px}.carte-test .votes button{text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%}"
+    + ".carte-test .votes button small{font-weight:400;color:#A6C7B5}.carte-test .votes button[aria-pressed=true]{background:#6DD5DC;color:#072A1A}.carte-test .votes button[aria-pressed=true] small{color:#072A1A}"
+    + ".carte-test .jauge{height:6px;border-radius:3px;background:#0C3D27;margin-top:4px;width:100%;overflow:hidden}.carte-test .jauge i{display:block;height:100%;background:#E3CC7A}"
+    + ".carte-test .badges{display:flex;flex-wrap:wrap;gap:10px}.carte-test .bd{width:76px;text-align:center;font-size:12px;line-height:1.25;color:#6E8F7E}"
+    + ".carte-test .bd b{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 4px;border-radius:50%;font-size:20px;background:#0C3D27;color:#2F6349;border:2px dashed #2F6349}"
+    + ".carte-test .bd.ok{color:#E8EFF5}.carte-test .bd.ok b{background:radial-gradient(circle at 35% 30%,#FFF1B8,#E3CC7A 55%,#B89A3E);color:#072A1A;border:2px solid #E3CC7A}"
+    + ".carte-test .gain{font-size:15px;color:#A6C7B5;margin-top:10px}.carte-test .gain b{color:#E3CC7A;font-size:18px}"
+    + ".carte-test .releve{display:inline-block;padding:2px 8px;border-radius:6px;background:#E3CC7A;color:#072A1A;font-weight:700;font-size:13px}";
+  document.head.appendChild(st);
+}
+async function testEtatRafraichir(){
+  if(!MODE_TEST || !ACCES.session || !ACCES.session.jeton || !(testDroitPetit() || testDroitMaitre())) return;
+  try{ testEtat = await carnet("t_etat", {jeton: ACCES.session.jeton}); }catch(e){ return; }
+  testCartes();
+}
+function testCartes(){
+  const E = testEtat; if(!E || !MODE_TEST) return;
+  testStyleCartes();
+  grid.querySelectorAll(".carte-test").forEach(x => x.remove());
+  /* 5) « Vous l'avez demandé, c'est fait » : retours traités pas encore vus, en tête */
+  const vus = lireListe(CLE_FAITS_VUS), faits = (E.retours || []).filter(r => r.traite_le && !vus.includes(r.id));
+  if(faits.length){
+    const c = document.createElement("div"); c.className = "carte-test fait";
+    c.innerHTML = '<h4>Vous l’avez demandé, c’est fait</h4>'
+      + faits.map(r => '<div class="fait-l"><b>' + rtEsc(r.nom_outil) + '</b> — votre retour du ' + rtEsc(new Date(r.le).toLocaleDateString("fr-FR")) + ' a été pris en compte.' + (r.reponse ? '<br><i>' + rtEsc(r.reponse) + '</i>' : '') + '</div>').join("")
+      + '<p style="margin-top:8px;color:#A6C7B5">Merci : c’est grâce à vos retours que les outils progressent.</p><button type="button" class="jaune">Bien vu, merci</button>';
+    c.querySelector("button").onclick = () => { ecrireListe(CLE_FAITS_VUS, vus.concat(faits.map(r => r.id))); c.remove(); };
+    grid.insertBefore(c, grid.firstChild);
+  }
+  /* 7) défi de la semaine */
+  const D = testDefi(E);
+  if(D.texte){
+    const app = D.outil && TEST_APPS.find(a => a.id === D.outil && testOutilOuvert(a));
+    const c = document.createElement("div"); c.className = "carte-test";
+    c.innerHTML = '<h4>Défi de la semaine</h4><p>' + rtEsc(D.texte) + '</p>'
+      + (D.releve ? '<span class="releve">✓ Défi relevé</span>' : '<p style="color:#A6C7B5;font-size:14px">Le défi est relevé quand vous envoyez votre avis sur l’outil cette semaine.</p>' + (app ? '<button type="button" class="jaune">Relever le défi : ouvrir ' + rtEsc(app.name) + '</button>' : ''));
+    const b = c.querySelector("button.jaune"); if(b && app) b.onclick = () => openApp(app);
+    grid.appendChild(c);
+  }
+  /* 8) vote pour le prochain outil */
+  const V = E.vote || {};
+  if((V.candidats || []).length){
+    const total = Object.values(V.voix || {}).reduce((a, b) => a + b, 0);
+    const c = document.createElement("div"); c.className = "carte-test";
+    c.innerHTML = '<h4>Quel outil voulez-vous essayer ensuite ?</h4><p style="color:#A6C7B5;font-size:14px">' + (V.mon_choix ? "Merci pour votre vote ; vous pouvez en changer." : "Votez : le plus demandé rejoindra FIDAL Test.") + '</p><div class="votes">'
+      + V.candidats.map(k => { const n = (V.voix || {})[k.id] || 0, pc = total ? Math.round(n / total * 100) : 0;
+          return '<button type="button" data-v="' + rtEsc(k.id) + '" aria-pressed="' + (V.mon_choix === k.id) + '"><span>' + rtEsc(k.nom) + (V.mon_choix ? ' — ' + n + ' voix' : '') + '</span><small>' + rtEsc(k.phrase || "") + '</small>'
+            + (V.mon_choix ? '<span class="jauge"><i style="width:' + pc + '%"></i></span>' : '') + '</button>'; }).join("") + '</div>';
+    c.querySelectorAll("[data-v]").forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      try{ const premier = !V.mon_choix; await carnet("t_vote", {jeton: ACCES.session.jeton, choix: b.dataset.v}); await testEtatRafraichir(); if(premier) testRecompense("Merci pour votre vote !", "✓"); }
+      catch(e){ b.disabled = false; }
+    });
+    grid.appendChild(c);
+  }
+  /* 1) badges + 4) temps gagné */
+  const B = testBadges(E), deja = lireListe(CLE_BADGES), nouveaux = B.filter(x => x.ok && !deja.includes(x.id));
+  const c = document.createElement("div"); c.className = "carte-test";
+  c.innerHTML = '<h4>Mes badges</h4><div class="badges">' + B.map(x => '<div class="bd' + (x.ok ? ' ok' : '') + '" title="' + rtEsc(x.aide) + '"><b>' + rtEsc(x.signe) + '</b>' + rtEsc(x.nom) + '</div>').join("") + '</div>'
+    + '<div class="gain">Temps gagné que vous avez déclaré : <b>' + rtDuree(E.temps_gagne_minutes || 0) + '</b>'
+    + (E.temps_gagne_equipe != null ? ' · pour l’ensemble des testeurs : <b>' + rtDuree(E.temps_gagne_equipe) + '</b>' : '') + '</div>';
+  grid.appendChild(c);
+  if(nouveaux.length){
+    ecrireListe(CLE_BADGES, deja.concat(nouveaux.map(x => x.id)));
+    /* au tout premier passage, les badges déjà acquis sont enregistrés sans animation */
+    if(deja.length || localStorage.getItem("fidaltest.badges-init")){
+      const t = "Badge obtenu : " + nouveaux[0].nom + (nouveaux.length > 1 ? " (et " + (nouveaux.length - 1) + " autre" + (nouveaux.length > 2 ? "s" : "") + ")" : "");
+      /* pas d'animation par-dessus un outil ouvert : elle attend le retour à l'accueil */
+      setTimeout(() => { if(appview.classList.contains("open")) testBadgeEnAttente = [t, nouveaux[0].signe]; else testRecompense(t, nouveaux[0].signe); }, 2900);
+    }
+  }
+  try{ localStorage.setItem("fidaltest.badges-init", "1"); }catch(e){}
+}
+
+/* ---- réglages de l'administrateur général, dans le panneau « Retour de test » : défi et candidats du vote ---- */
+function testReglagesAfficher(z){
+  if(!z || !testEtat) { if(z) testEtatRafraichir().then(() => testEtat && testReglagesAfficher(z)); return; }
+  const E = testEtat, cand = (E.vote && E.vote.candidats) || [];
+  z.hidden = false;
+  z.innerHTML = '<h3>Réglages des tests</h3><div class="rt-reg"><b>Défi de la semaine</b>'
+    + '<p style="color:#A6C7B5;margin:4px 0">Sans défi posé ici, un défi tournant change chaque lundi.</p><div class="ligne"><select class="rd-o"><option value="">(aucun outil)</option>'
+    + Object.entries(RT_OUTILS).map(([k, v]) => '<option value="' + k + '"' + (E.defi && E.defi.outil === k ? " selected" : "") + '>' + v + '</option>').join("") + '</select></div>'
+    + '<div class="ligne"><input class="rd-t" maxlength="300" placeholder="Texte du défi" value="' + rtEsc((E.defi && E.defi.texte) || "") + '"></div>'
+    + '<div class="ligne"><button type="button" class="rt-s rd-ok">Poser le défi</button><button type="button" class="rt-s rd-x">Revenir au défi tournant</button></div></div>'
+    + '<div class="rt-reg"><b>Candidats du vote</b><p style="color:#A6C7B5;margin:4px 0">Changer les candidats remet les votes à zéro.</p>'
+    + [0,1,2,3].map(i => '<div class="ligne"><input class="rv-n" maxlength="30" placeholder="Nom" value="' + rtEsc((cand[i] || {}).nom || "") + '"><input class="rv-p" maxlength="160" placeholder="Une phrase" value="' + rtEsc((cand[i] || {}).phrase || "") + '"></div>').join("")
+    + '<div class="ligne"><button type="button" class="rt-s rv-ok">Enregistrer les candidats</button></div><div class="rt-msg rr-msg"></div></div>';
+  const msg = z.querySelector(".rr-msg"), J = () => ACCES.session.jeton;
+  const faire = async (corps, ok) => { msg.textContent = "Enregistrement…"; try{ await carnet("t_reglage", Object.assign({jeton: J()}, corps)); msg.textContent = ok; await testEtatRafraichir(); }catch(e){ msg.textContent = e.message || "Échec"; } };
+  z.querySelector(".rd-ok").onclick = () => faire({cle:"defi", texte: z.querySelector(".rd-t").value, outil: z.querySelector(".rd-o").value}, "Défi posé.");
+  z.querySelector(".rd-x").onclick = () => faire({cle:"defi", texte:""}, "Défi tournant rétabli.");
+  z.querySelector(".rv-ok").onclick = () => {
+    const n = [...z.querySelectorAll(".rv-n")], ph = [...z.querySelectorAll(".rv-p")];
+    faire({cle:"vote", candidats: n.map((x, i) => ({nom: x.value, phrase: ph[i].value})).filter(x => x.nom.trim())}, "Candidats enregistrés, votes remis à zéro.");
+  };
+}
+
+/* ---- 3) filigrane à votre nom sur les outils ouverts dans le cadre ---- */
+function testFiligrane(montrer){
+  const zone = document.querySelector("#appview .frame-wrap"); if(!zone) return;
+  let f = document.getElementById("filigrane-test");
+  if(!montrer || !MODE_TEST || !ACCES.session){ if(f) f.hidden = true; return; }
+  const p = ACCES.session.personne || {}, nom = [p.prenom, p.nom].filter(Boolean).join(" ") || "Testeur";
+  const texte = nom + " · " + new Date().toLocaleDateString("fr-FR") + " · Confidentiel — FIDAL Notaires";
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220"><text x="210" y="110" text-anchor="middle" transform="rotate(-24 210 110)" font-family="system-ui,sans-serif" font-size="15" font-weight="600" fill="#7F8C99" fill-opacity="0.18">'
+    + texte.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) + '</text></svg>';
+  if(!f){ f = document.createElement("div"); f.id = "filigrane-test"; f.setAttribute("aria-hidden", "true");
+    f.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:3;background-repeat:repeat";
+    zone.appendChild(f); }
+  f.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
+  f.hidden = false;
+}
 const rtEsc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function rtEtoiles(n){ return n ? "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n) : "—"; }
 function retourOuvrir(outilChoisi){
@@ -1367,18 +1607,40 @@ function retourOuvrir(outilChoisi){
       + "#retour-test .rt-et button{background:none;color:#2F6349;font-size:30px;min-height:44px;min-width:40px;padding:0 2px;line-height:1}#retour-test .rt-et button.on{color:#E3CC7A}"
       + "#retour-test label{display:block;margin:14px 0 4px;font-weight:600}#retour-test textarea{width:100%;box-sizing:border-box;min-height:80px;font:16px/1.45 system-ui;padding:10px;border-radius:8px;border:1px solid #2F6349;background:#051F13;color:#E8EFF5}"
       + "#retour-test .rt-msg{min-height:22px;margin-top:8px;color:#E3CC7A}#retour-test .rt-l{background:#051F13;border-radius:10px;padding:12px;margin:8px 0}#retour-test .rt-l small{color:#A6C7B5}"
-      + "#retour-test .rt-l .et{color:#E3CC7A;letter-spacing:1px}#retour-test .rt-l p{margin:6px 0 0}#retour-test .rt-filtre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}#retour-test .rt-filtre button{min-height:36px;padding:4px 12px}";
+      + "#retour-test .rt-l .et{color:#E3CC7A;letter-spacing:1px}#retour-test .rt-l p{margin:6px 0 0}#retour-test .rt-filtre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}#retour-test .rt-filtre button{min-height:36px;padding:4px 12px}"
+      /* 15/12/2026 : temps gagné, photo, « c'est fait », réglages */
+      + "#retour-test .rt-q{margin:10px 0 4px;font-weight:600}#retour-test .rt-puces{display:flex;flex-wrap:wrap;gap:6px}#retour-test .rt-puces button{background:#0C3D27;color:#E8EFF5;min-height:40px;padding:6px 12px}#retour-test .rt-puces button[aria-pressed=true]{background:#E3CC7A;color:#072A1A}"
+      + "#retour-test .rt-photo{display:flex;flex-wrap:wrap;align-items:center;gap:10px}#retour-test .rt-photo img{max-height:90px;border-radius:6px;border:1px solid #2F6349}#retour-test .rt-photo label{margin:0;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:8px;background:#0C3D27;cursor:pointer}"
+      + "#retour-test .rt-fait{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:6px;background:#E3CC7A;color:#072A1A;font-weight:700;font-size:13px}#retour-test .rt-trait{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#retour-test .rt-trait input,#retour-test .rt-reg input,#retour-test .rt-reg select{flex:1;min-width:160px;font:15px system-ui;padding:8px;border-radius:8px;border:1px solid #2F6349;background:#051F13;color:#E8EFF5}"
+      + "#retour-test .rt-voir{background:#0C3D27;color:#E8EFF5;min-height:36px;padding:4px 12px;margin-top:6px}#retour-test .rt-img{max-width:100%;border-radius:8px;margin-top:8px;display:block}#retour-test .rt-reg{background:#051F13;border-radius:10px;padding:12px;margin:8px 0}#retour-test .rt-reg .ligne{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}";
     document.head.appendChild(st);
     z.innerHTML = '<div class="rt-in"><div class="rt-haut"><h2>Retour de test</h2><button type="button" class="rt-fermer">Fermer</button></div>'
       + '<p style="color:#A6C7B5;margin:0">Choisissez l’outil essayé, notez-le de 1 à 5 étoiles sur chaque critère, puis commentez.</p>'
       + '<h3>Outil essayé</h3><div class="rt-outils">' + testOutilsVisibles().filter(a => RT_OUTILS[a.id]).map(a => '<button type="button" data-o="' + a.id + '" aria-pressed="false">' + RT_OUTILS[a.id] + '</button>').join("") + '</div>'
       + '<h3>Appréciation</h3>' + Object.entries(RT_CRITERES).map(([k, v]) => '<div class="rt-crit"><span>' + v + '</span><span class="rt-et" data-c="' + k + '">' + [1,2,3,4,5].map(n => '<button type="button" data-n="' + n + '" aria-label="' + n + ' étoile' + (n > 1 ? "s" : "") + '">★</button>').join("") + '</span></div>').join("")
+      + '<h3>Temps gagné</h3>'
+      + '<p class="rt-q">Sans l’outil, cette tâche vous aurait pris…</p><div class="rt-puces" data-t="sans">' + RT_SANS.map(([v, l]) => '<button type="button" data-v="' + v + '" aria-pressed="false">' + l + '</button>').join("") + '</div>'
+      + '<p class="rt-q">Avec l’outil, elle a pris…</p><div class="rt-puces" data-t="avec">' + RT_AVEC.map(([v, l]) => '<button type="button" data-v="' + v + '" aria-pressed="false">' + l + '</button>').join("") + '</div>'
       + '<h3>Commentaires</h3>' + Object.entries(RT_COMM).map(([k, v]) => '<label for="rt-' + k + '">' + v + '</label><textarea id="rt-' + k + '" maxlength="2000"></textarea>').join("")
+      + '<h3>Photo d’écran (facultatif)</h3><div class="rt-photo"><label>📷 Joindre une capture<input type="file" accept="image/*" hidden class="rt-fichier"></label><img class="rt-apercu" alt="Capture jointe" hidden><button type="button" class="rt-s rt-ote" hidden>Retirer</button></div>'
       + '<button type="button" class="rt-envoyer">Envoyer mon retour</button><div class="rt-msg" role="status"></div>'
+      + '<div class="rt-reglages" hidden></div>'
       + '<h3 class="rt-titre-liste">Mes retours</h3><div class="rt-filtre" hidden></div><div class="rt-liste"></div></div>';
     document.body.appendChild(z);
-    const choix = {outil: null, notes: {}};
-    z.querySelector(".rt-fermer").onclick = () => { z.hidden = true; };
+    const choix = {outil: null, notes: {}, sans: null, avec: null, photo: null};
+    z.querySelector(".rt-fermer").onclick = () => { z.hidden = true; testEtatRafraichir(); };
+    z.querySelectorAll(".rt-puces").forEach(g => g.querySelectorAll("button").forEach(b => b.onclick = () => {
+      const k = g.dataset.t, v = Number(b.dataset.v); choix[k] = choix[k] === v ? null : v;
+      g.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(Number(x.dataset.v) === choix[k]))); }));
+    const fic = z.querySelector(".rt-fichier"), ap = z.querySelector(".rt-apercu"), ote = z.querySelector(".rt-ote");
+    const sansPhoto = () => { choix.photo = null; ap.hidden = true; ap.removeAttribute("src"); ote.hidden = true; fic.value = ""; };
+    ote.onclick = sansPhoto;
+    fic.onchange = async () => {
+      const f = fic.files && fic.files[0]; if(!f) return;
+      const msg = z.querySelector(".rt-msg"); msg.textContent = "Préparation de la capture…";
+      try{ choix.photo = await rtReduire(f); ap.src = choix.photo; ap.hidden = false; ote.hidden = false; msg.textContent = ""; }
+      catch(e){ sansPhoto(); msg.textContent = "Cette image n’a pas pu être lue."; }
+    };
     z.querySelectorAll(".rt-outils button").forEach(b => b.onclick = () => { choix.outil = b.dataset.o; z.querySelectorAll(".rt-outils button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); });
     z.querySelectorAll(".rt-et").forEach(g => g.querySelectorAll("button").forEach(b => b.onclick = () => {
       const n = Number(b.dataset.n), c = g.dataset.c; choix.notes[c] = choix.notes[c] === n ? 0 : n;
@@ -1388,13 +1650,18 @@ function retourOuvrir(outilChoisi){
       if(!choix.outil){ msg.textContent = "Choisissez d’abord l’outil essayé."; return; }
       const notes = {}; Object.entries(choix.notes).forEach(([k, v]) => { if(v) notes[k] = v; });
       const commentaires = {}; Object.keys(RT_COMM).forEach(k => { const v = z.querySelector("#rt-" + k).value.trim(); if(v) commentaires[k] = v; });
-      if(!Object.keys(notes).length && !Object.keys(commentaires).length){ msg.textContent = "Donnez au moins une note ou un commentaire."; return; }
+      if(!Object.keys(notes).length && !Object.keys(commentaires).length && choix.sans == null && !choix.photo){ msg.textContent = "Donnez au moins une note ou un commentaire."; return; }
       btn.disabled = true; msg.textContent = "Envoi…";
       try{
-        await carnet("t_retour", {jeton: ACCES.session.jeton, outil: choix.outil, notes, commentaires});
+        const corps = {jeton: ACCES.session.jeton, outil: choix.outil, notes, commentaires};
+        if(choix.sans != null){ corps.temps_sans = choix.sans; if(choix.avec != null) corps.temps_avec = choix.avec; }
+        if(choix.photo) corps.photo = choix.photo;
+        await carnet("t_retour", corps);
         msg.textContent = "Merci, votre retour sur " + RT_OUTILS[choix.outil] + " est enregistré.";
         testNoter(choix.outil);
+        testRecompense("Merci pour votre avis sur " + RT_OUTILS[choix.outil] + " !", "★");
         choix.notes = {}; z.querySelectorAll(".rt-et button").forEach(x => x.classList.remove("on")); Object.keys(RT_COMM).forEach(k => { z.querySelector("#rt-" + k).value = ""; });
+        choix.sans = choix.avec = null; z.querySelectorAll(".rt-puces button").forEach(x => x.setAttribute("aria-pressed", "false")); sansPhoto();
         retourListe();
       }catch(e){ msg.textContent = e.message || "Envoi impossible, réessayez."; }
       btn.disabled = false;
@@ -1412,6 +1679,7 @@ async function retourListe(){
     const d = await carnet("t_journal", {jeton: ACCES.session.jeton});
     z.querySelector(".rt-titre-liste").textContent = d.admin ? "Journal complet (retours, ouvertures et erreurs)" : "Mes retours";
     F.hidden = !d.admin;
+    if(d.admin) testReglagesAfficher(z.querySelector(".rt-reglages"));
     if(d.admin) F.innerHTML = [["", "Tout"]].concat(Object.entries(RT_OUTILS)).map(([k, v]) => '<button type="button" class="rt-s" data-f="' + k + '"' + (k === rtFiltre ? ' style="background:#6DD5DC;color:#072A1A"' : '') + '>' + v + '</button>').join("");
     F.querySelectorAll("button").forEach(b => b.onclick = () => { rtFiltre = b.dataset.f; retourListe(); });
     if(!d.admin) (d.lignes || []).forEach(x => { if(x.genre === "retour") testNoter(x.outil); });
@@ -1424,7 +1692,24 @@ async function retourListe(){
       ? '<div class="rt-l" style="border-left:3px solid #E3CC7A;padding-left:8px"><small>' + rtEsc(date(x.le)) + ' — ' + rtEsc(x.testeur) + '</small><p><b>' + rtEsc(x.nom_outil) + '</b> a affiché une erreur : ' + rtEsc((x.commentaires && x.commentaires.message) || "") + '</p></div>'
       : '<div class="rt-l"><small>' + rtEsc(date(x.le)) + (d.admin ? ' — ' + rtEsc(x.testeur) : '') + '</small><p><b>' + rtEsc(x.nom_outil) + '</b></p>'
         + Object.entries(RT_CRITERES).filter(([k]) => x.notes && x.notes[k]).map(([k, v]) => '<p>' + v + ' : <span class="et">' + rtEtoiles(x.notes[k]) + '</span></p>').join("")
-        + Object.entries(RT_COMM).filter(([k]) => x.commentaires && x.commentaires[k]).map(([k, v]) => '<p><i>' + v + ' :</i> ' + rtEsc(x.commentaires[k]) + '</p>').join("") + '</div>').join("");
+        + Object.entries(RT_COMM).filter(([k]) => x.commentaires && x.commentaires[k]).map(([k, v]) => '<p><i>' + v + ' :</i> ' + rtEsc(x.commentaires[k]) + '</p>').join("")
+        + (x.notes && x.notes.temps_sans != null ? '<p>Temps : ' + rtDuree(x.notes.temps_sans) + ' sans l’outil' + (x.notes.temps_avec != null ? ', ' + rtDuree(x.notes.temps_avec) + ' avec' : '') + '</p>' : '')
+        + (x.photo ? '<button type="button" class="rt-voir" data-photo="' + x.id + '">Voir la capture</button>' : '')
+        + (x.traite_le ? '<div><span class="rt-fait">✓ C’est fait</span>' + (x.reponse ? ' <i>' + rtEsc(x.reponse) + '</i>' : '') + '</div>' : '')
+        + (d.admin ? (x.traite_le ? '<div class="rt-trait"><button type="button" class="rt-s" data-defaire="' + x.id + '">Annuler « c’est fait »</button></div>'
+                                  : '<div class="rt-trait"><input type="text" maxlength="300" placeholder="Mot de réponse au testeur (facultatif)" data-rep="' + x.id + '"><button type="button" class="rt-s" data-fait="' + x.id + '">Marquer « c’est fait »</button></div>') : '')
+        + '</div>').join("");
+    L.querySelectorAll("[data-photo]").forEach(b => b.onclick = async () => {
+      b.disabled = true; b.textContent = "Chargement…";
+      try{ const r = await carnet("t_photo", {jeton: ACCES.session.jeton, id: Number(b.dataset.photo)}); const im = document.createElement("img"); im.className = "rt-img"; im.src = r.photo; im.alt = "Capture jointe au retour"; b.replaceWith(im); }
+      catch(e){ b.textContent = e.message || "Capture indisponible"; }
+    });
+    L.querySelectorAll("[data-fait],[data-defaire]").forEach(b => b.onclick = async () => {
+      const id = Number(b.dataset.fait || b.dataset.defaire), champ = L.querySelector('[data-rep="' + id + '"]');
+      b.disabled = true;
+      try{ await carnet("t_traiter", {jeton: ACCES.session.jeton, id, reponse: champ ? champ.value : "", annuler: !!b.dataset.defaire}); retourListe(); }
+      catch(e){ b.disabled = false; b.textContent = e.message || "Échec"; }
+    });
   }catch(e){ L.innerHTML = '<p style="color:#E3CC7A">' + rtEsc(e.message || "Journal indisponible.") + '</p>'; }
 }
 
@@ -1610,6 +1895,7 @@ function openApp(a, essai){
   loader.classList.remove("hide");
   fallback.classList.remove("show");
   cadreAller(adresseEssai(a, essai));
+  testFiligrane(!!a.test);   /* 15/12/2026 : filigrane à votre nom (mode test seulement) */
   appview.classList.add("open");
   history.pushState({app:a.id}, "", "#"+a.id);
 
@@ -1628,7 +1914,8 @@ frame.addEventListener("load", ()=>{
   clearTimeout(loadTimer);
 });
 function goHome(){
-  appview.classList.remove("open");
+  appview.classList.remove("open"); testFiligrane(false);
+  if(testBadgeEnAttente){ const b = testBadgeEnAttente; testBadgeEnAttente = null; setTimeout(() => testRecompense(b[0], b[1]), 600); }
   if(MODE_TEST && testDernier && !testDehors) setTimeout(bandeauInviter, 400);
   setTimeout(()=>{ cadreAller("about:blank"); }, 340);
   if(location.hash) history.replaceState(null,"",location.pathname+location.search);
@@ -1636,11 +1923,11 @@ function goHome(){
 
 document.getElementById("backBtn").addEventListener("click", ()=>{ history.back(); });
 document.getElementById("reloadBtn").addEventListener("click", ()=>{
-  if(current){ loader.classList.remove("hide"); fallback.classList.remove("show"); cadreAller(current.url); }
+  if(current){ loader.classList.remove("hide"); fallback.classList.remove("show"); cadreAller(adresseOutil(current)); }
 });
 document.getElementById("extBtn").addEventListener("click", openExternal);
 document.getElementById("fallbackBtn").addEventListener("click", openExternal);
-function openExternal(){ if(current) window.open(current.url, "_blank", "noopener"); }
+function openExternal(){ if(current) window.open(adresseOutil(current), "_blank", "noopener"); }
 
 window.addEventListener("popstate", ()=>{
   if(appview.classList.contains("open")) goHome();
