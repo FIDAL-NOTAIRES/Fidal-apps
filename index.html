@@ -1556,7 +1556,9 @@ function testReglagesAfficher(z){
   if(!z || !testEtat) { if(z) testEtatRafraichir().then(() => testEtat && testReglagesAfficher(z)); return; }
   const E = testEtat, cand = (E.vote && E.vote.candidats) || [];
   z.hidden = false;
-  z.innerHTML = '<h3>Réglages des tests</h3><div class="rt-reg"><b>Défi de la semaine</b>'
+  /* 17/12/2026 — accès au tableau de bord d'utilisation (page à part, réservée à l'administrateur général) */
+  z.innerHTML = '<a href="/tableau.html" target="_blank" rel="noopener" style="display:block;text-align:center;margin:0 0 14px;padding:12px;border:1px solid #6DD5DC;border-radius:6px;color:#A9EEF3;background:rgba(109,213,220,.10);font-weight:600;letter-spacing:.06em;text-decoration:none">◆ TABLEAU DE BORD D\'UTILISATION ↗</a>'
+    + '<h3>Réglages des tests</h3><div class="rt-reg"><b>Défi de la semaine</b>'
     + '<p style="color:#A6C7B5;margin:4px 0">Sans défi posé ici, un défi tournant change chaque lundi.</p><div class="ligne"><select class="rd-o"><option value="">(aucun outil)</option>'
     + Object.entries(RT_OUTILS).map(([k, v]) => '<option value="' + k + '"' + (E.defi && E.defi.outil === k ? " selected" : "") + '>' + v + '</option>').join("") + '</select></div>'
     + '<div class="ligne"><input class="rd-t" maxlength="300" placeholder="Texte du défi" value="' + rtEsc((E.defi && E.defi.texte) || "") + '"></div>'
