@@ -1388,15 +1388,10 @@ const RT_COMM = {bien:"Ce qui fonctionne bien", bloque:"Ce qui bloque ou manque"
    4) TEMPS GAGNÉ demandé dans le Retour de test, cumulé ; 5) « VOUS L'AVEZ DEMANDÉ, C'EST FAIT » : l'administrateur
    marque un retour traité, le testeur le voit à sa visite suivante ; 6) PHOTO D'ÉCRAN jointe au retour ;
    7) DÉFI DE LA SEMAINE ; 8) VOTE pour le prochain outil.
+   18/12/2026 (arbitrages de JFD du 17/12 au soir) : TEMPS GAGNÉ retiré (« ça fausse le jugement »), DÉFI et VOTE retirés
+   (« pas de sondage »), FILIGRANE retiré partout ; les 5 badges restants sont gardés. Le temps d'utilisation est
+   désormais MESURÉ (signal par minute, voir « temps d'utilisation mesuré » près de openApp).
    ================================================================== */
-const RT_SANS = [[5,"5 min"],[15,"15 min"],[30,"30 min"],[60,"1 h"],[120,"2 h"],[240,"une demi-journée"],[480,"une journée"],[960,"deux jours ou plus"]];
-const RT_AVEC = [[1,"1 min"],[5,"5 min"],[15,"15 min"],[30,"30 min"],[60,"1 h ou plus"]];
-function rtDuree(m){
-  m = Math.round(Number(m) || 0);
-  if(m >= 480 && m % 480 === 0) return (m / 480) + (m === 480 ? " journée" : " journées");
-  if(m < 60) return m + " min";
-  const h = Math.floor(m / 60), r = m % 60; return h + " h" + (r ? " " + String(r).padStart(2, "0") : "");
-}
 /* capture réduite dans le navigateur (1 400 px au plus, JPEG) pour rester sous 850 Ko */
 function rtReduire(f){
   return new Promise((ok, ko) => {
@@ -1446,7 +1441,7 @@ function testRecompense(texte, signe){
   setTimeout(() => z.remove(), 2700);
 }
 
-/* ---- badges : calculés d'après t_etat (ouvertures et retours du testeur, défi, vote, temps gagné) ---- */
+/* ---- badges : calculés d'après t_etat (ouvertures et retours du testeur) ; 18/12 : 5 badges gardés ---- */
 const CLE_BADGES = "fidaltest.badges", CLE_FAITS_VUS = "fidaltest.faits-vus";
 const lireListe = k => { try{ return JSON.parse(localStorage.getItem(k) || "[]"); }catch(e){ return []; } };
 const ecrireListe = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
@@ -1458,39 +1453,11 @@ function testBadges(E){
     {id:"explorateur", signe:"🧭", nom:"Explorateur", aide:"Ouvrir chacun des outils à l’essai", ok: vis.length > 0 && ouverts.length === vis.length},
     {id:"premier-avis", signe:"★", nom:"Premier avis", aide:"Envoyer un premier retour", ok: nbRet > 0},
     {id:"critique", signe:"🖋", nom:"Critique avisé", aide:"Envoyer trois retours", ok: nbRet >= 3},
-    {id:"tour-complet", signe:"◎", nom:"Tour complet", aide:"Donner son avis sur chacun des outils", ok: vis.length > 0 && vis.every(id => notes.has(id))},
-    {id:"defi", signe:"⚑", nom:"Défi relevé", aide:"Relever un défi de la semaine", ok: !!testDefi(E).releve},
-    {id:"votant", signe:"✓", nom:"Votant", aide:"Voter pour le prochain outil", ok: !!(E.vote && E.vote.mon_choix)},
-    {id:"gain", signe:"⏱", nom:"Une heure gagnée", aide:"Déclarer une heure gagnée au total", ok: (E.temps_gagne_minutes || 0) >= 60}
+    {id:"tour-complet", signe:"◎", nom:"Tour complet", aide:"Donner son avis sur chacun des outils", ok: vis.length > 0 && vis.every(id => notes.has(id))}
   ];
 }
 
-/* ---- 7) défi de la semaine : celui posé par l'administrateur, sinon un défi tournant chaque semaine ---- */
-const DEFIS = {
-  histo:   "Cette semaine, retracez avec HISTO la filiation d’une parcelle d’un de vos dossiers en cours.",
-  paint:   "Cette semaine, colorisez avec PAINT le plan d’une adresse d’un de vos dossiers.",
-  redpar:  "Cette semaine, cherchez avec REDPAR les parcelles d’une société cliente de l’étude.",
-  travaux: "Cette semaine, essayez TRAVAUX sur une parcelle d’un de vos dossiers en cours.",
-  vitis:   "Cette semaine, lancez VITIS sur une propriété viticole que vous connaissez.",
-  partage: "Cette semaine, déposez une bouteille dans PARTAGE ou réservez-en une."
-};
-function semaineIso(d){
-  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), j = t.getUTCDay() || 7;
-  t.setUTCDate(t.getUTCDate() + 4 - j); const a = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
-  return Math.ceil(((t - a) / 86400000 + 1) / 7) + t.getUTCFullYear() * 100;
-}
-function debutSemaine(){ const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
-function testDefi(E){
-  const vis = testOutilsVisibles().map(a => a.id).filter(id => DEFIS[id]);
-  let texte = "", outil = null, depuis = debutSemaine();
-  if(E.defi && E.defi.texte){ texte = E.defi.texte; outil = E.defi.outil || null; if(E.defi.pose_le) depuis = new Date(Math.min(new Date(E.defi.pose_le), depuis)); }
-  else if(vis.length){ outil = vis[semaineIso(new Date()) % vis.length]; texte = DEFIS[outil]; }
-  if(!texte) return {};
-  const releve = (E.retours || []).some(r => (!outil || r.outil === outil) && new Date(r.le) >= depuis);
-  return {texte, outil, releve};
-}
-
-/* ---- cartes de l'accueil : « c'est fait », défi, vote, badges et temps gagné ---- */
+/* ---- cartes de l'accueil : « c'est fait » et badges ---- */
 let testEtat = null, testBadgeEnAttente = null;
 function testStyleCartes(){
   if(document.getElementById("style-cartes-test")) return;
@@ -1528,38 +1495,10 @@ function testCartes(){
     c.querySelector("button").onclick = () => { ecrireListe(CLE_FAITS_VUS, vus.concat(faits.map(r => r.id))); c.remove(); };
     grid.insertBefore(c, grid.firstChild);
   }
-  /* 7) défi de la semaine */
-  const D = testDefi(E);
-  if(D.texte){
-    const app = D.outil && TEST_APPS.find(a => a.id === D.outil && testOutilOuvert(a));
-    const c = document.createElement("div"); c.className = "carte-test";
-    c.innerHTML = '<h4>Défi de la semaine</h4><p>' + rtEsc(D.texte) + '</p>'
-      + (D.releve ? '<span class="releve">✓ Défi relevé</span>' : '<p style="color:#A6C7B5;font-size:14px">Le défi est relevé quand vous envoyez votre avis sur l’outil cette semaine.</p>' + (app ? '<button type="button" class="jaune">Relever le défi : ouvrir ' + rtEsc(app.name) + '</button>' : ''));
-    const b = c.querySelector("button.jaune"); if(b && app) b.onclick = () => openApp(app);
-    grid.appendChild(c);
-  }
-  /* 8) vote pour le prochain outil */
-  const V = E.vote || {};
-  if((V.candidats || []).length){
-    const total = Object.values(V.voix || {}).reduce((a, b) => a + b, 0);
-    const c = document.createElement("div"); c.className = "carte-test";
-    c.innerHTML = '<h4>Quel outil voulez-vous essayer ensuite ?</h4><p style="color:#A6C7B5;font-size:14px">' + (V.mon_choix ? "Merci pour votre vote ; vous pouvez en changer." : "Votez : le plus demandé rejoindra FIDAL Test.") + '</p><div class="votes">'
-      + V.candidats.map(k => { const n = (V.voix || {})[k.id] || 0, pc = total ? Math.round(n / total * 100) : 0;
-          return '<button type="button" data-v="' + rtEsc(k.id) + '" aria-pressed="' + (V.mon_choix === k.id) + '"><span>' + rtEsc(k.nom) + (V.mon_choix ? ' — ' + n + ' voix' : '') + '</span><small>' + rtEsc(k.phrase || "") + '</small>'
-            + (V.mon_choix ? '<span class="jauge"><i style="width:' + pc + '%"></i></span>' : '') + '</button>'; }).join("") + '</div>';
-    c.querySelectorAll("[data-v]").forEach(b => b.onclick = async () => {
-      b.disabled = true;
-      try{ const premier = !V.mon_choix; await carnet("t_vote", {jeton: ACCES.session.jeton, choix: b.dataset.v}); await testEtatRafraichir(); if(premier) testRecompense("Merci pour votre vote !", "✓"); }
-      catch(e){ b.disabled = false; }
-    });
-    grid.appendChild(c);
-  }
-  /* 1) badges + 4) temps gagné */
+  /* 1) badges */
   const B = testBadges(E), deja = lireListe(CLE_BADGES), nouveaux = B.filter(x => x.ok && !deja.includes(x.id));
   const c = document.createElement("div"); c.className = "carte-test";
-  c.innerHTML = '<h4>Mes badges</h4><div class="badges">' + B.map(x => '<div class="bd' + (x.ok ? ' ok' : '') + '" title="' + rtEsc(x.aide) + '"><b>' + rtEsc(x.signe) + '</b>' + rtEsc(x.nom) + '</div>').join("") + '</div>'
-    + '<div class="gain">Temps gagné que vous avez déclaré : <b>' + rtDuree(E.temps_gagne_minutes || 0) + '</b>'
-    + (E.temps_gagne_equipe != null ? ' · pour l’ensemble des testeurs : <b>' + rtDuree(E.temps_gagne_equipe) + '</b>' : '') + '</div>';
+  c.innerHTML = '<h4>Mes badges</h4><div class="badges">' + B.map(x => '<div class="bd' + (x.ok ? ' ok' : '') + '" title="' + rtEsc(x.aide) + '"><b>' + rtEsc(x.signe) + '</b>' + rtEsc(x.nom) + '</div>').join("") + '</div>';
   grid.appendChild(c);
   if(nouveaux.length){
     ecrireListe(CLE_BADGES, deja.concat(nouveaux.map(x => x.id)));
@@ -1573,45 +1512,12 @@ function testCartes(){
   try{ localStorage.setItem("fidaltest.badges-init", "1"); }catch(e){}
 }
 
-/* ---- réglages de l'administrateur général, dans le panneau « Retour de test » : défi et candidats du vote ---- */
+/* ---- administrateur général, dans le panneau « Retour de test » : accès au tableau de bord (18/12 : réglages du défi et du vote retirés) ---- */
 function testReglagesAfficher(z){
-  if(!z || !testEtat) { if(z) testEtatRafraichir().then(() => testEtat && testReglagesAfficher(z)); return; }
-  const E = testEtat, cand = (E.vote && E.vote.candidats) || [];
+  if(!z) return;
   z.hidden = false;
   /* 17/12/2026 — accès au tableau de bord d'utilisation (page à part, réservée à l'administrateur général) */
-  z.innerHTML = '<a href="/tableau.html" target="_blank" rel="noopener" style="display:block;text-align:center;margin:0 0 14px;padding:12px;border:1px solid #6DD5DC;border-radius:6px;color:#A9EEF3;background:rgba(109,213,220,.10);font-weight:600;letter-spacing:.06em;text-decoration:none">◆ TABLEAU DE BORD D\'UTILISATION ↗</a>'
-    + '<h3>Réglages des tests</h3><div class="rt-reg"><b>Défi de la semaine</b>'
-    + '<p style="color:#A6C7B5;margin:4px 0">Sans défi posé ici, un défi tournant change chaque lundi.</p><div class="ligne"><select class="rd-o"><option value="">(aucun outil)</option>'
-    + Object.entries(RT_OUTILS).map(([k, v]) => '<option value="' + k + '"' + (E.defi && E.defi.outil === k ? " selected" : "") + '>' + v + '</option>').join("") + '</select></div>'
-    + '<div class="ligne"><input class="rd-t" maxlength="300" placeholder="Texte du défi" value="' + rtEsc((E.defi && E.defi.texte) || "") + '"></div>'
-    + '<div class="ligne"><button type="button" class="rt-s rd-ok">Poser le défi</button><button type="button" class="rt-s rd-x">Revenir au défi tournant</button></div></div>'
-    + '<div class="rt-reg"><b>Candidats du vote</b><p style="color:#A6C7B5;margin:4px 0">Changer les candidats remet les votes à zéro.</p>'
-    + [0,1,2,3].map(i => '<div class="ligne"><input class="rv-n" maxlength="30" placeholder="Nom" value="' + rtEsc((cand[i] || {}).nom || "") + '"><input class="rv-p" maxlength="160" placeholder="Une phrase" value="' + rtEsc((cand[i] || {}).phrase || "") + '"></div>').join("")
-    + '<div class="ligne"><button type="button" class="rt-s rv-ok">Enregistrer les candidats</button></div><div class="rt-msg rr-msg"></div></div>';
-  const msg = z.querySelector(".rr-msg"), J = () => ACCES.session.jeton;
-  const faire = async (corps, ok) => { msg.textContent = "Enregistrement…"; try{ await carnet("t_reglage", Object.assign({jeton: J()}, corps)); msg.textContent = ok; await testEtatRafraichir(); }catch(e){ msg.textContent = e.message || "Échec"; } };
-  z.querySelector(".rd-ok").onclick = () => faire({cle:"defi", texte: z.querySelector(".rd-t").value, outil: z.querySelector(".rd-o").value}, "Défi posé.");
-  z.querySelector(".rd-x").onclick = () => faire({cle:"defi", texte:""}, "Défi tournant rétabli.");
-  z.querySelector(".rv-ok").onclick = () => {
-    const n = [...z.querySelectorAll(".rv-n")], ph = [...z.querySelectorAll(".rv-p")];
-    faire({cle:"vote", candidats: n.map((x, i) => ({nom: x.value, phrase: ph[i].value})).filter(x => x.nom.trim())}, "Candidats enregistrés, votes remis à zéro.");
-  };
-}
-
-/* ---- 3) filigrane à votre nom sur les outils ouverts dans le cadre ---- */
-function testFiligrane(montrer){
-  const zone = document.querySelector("#appview .frame-wrap"); if(!zone) return;
-  let f = document.getElementById("filigrane-test");
-  if(!montrer || !MODE_TEST || !ACCES.session){ if(f) f.hidden = true; return; }
-  const p = ACCES.session.personne || {}, nom = [p.prenom, p.nom].filter(Boolean).join(" ") || "Testeur";
-  const texte = nom + " · " + new Date().toLocaleDateString("fr-FR") + " · Confidentiel — FIDAL Notaires";
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220"><text x="210" y="110" text-anchor="middle" transform="rotate(-24 210 110)" font-family="system-ui,sans-serif" font-size="15" font-weight="600" fill="#7F8C99" fill-opacity="0.18">'
-    + texte.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) + '</text></svg>';
-  if(!f){ f = document.createElement("div"); f.id = "filigrane-test"; f.setAttribute("aria-hidden", "true");
-    f.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:3;background-repeat:repeat";
-    zone.appendChild(f); }
-  f.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
-  f.hidden = false;
+  z.innerHTML = '<a href="/tableau.html" target="_blank" rel="noopener" style="display:block;text-align:center;margin:0 0 14px;padding:12px;border:1px solid #6DD5DC;border-radius:6px;color:#A9EEF3;background:rgba(109,213,220,.10);font-weight:600;letter-spacing:.06em;text-decoration:none">◆ TABLEAU DE BORD D\'UTILISATION ↗</a>';
 }
 const rtEsc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function rtEtoiles(n){ return n ? "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n) : "—"; }
@@ -1642,20 +1548,14 @@ function retourOuvrir(outilChoisi){
       + '<p style="color:#A6C7B5;margin:0">Choisissez l’outil essayé, notez-le de 1 à 5 étoiles sur chaque critère, puis commentez.</p>'
       + '<h3>Outil essayé</h3><div class="rt-outils">' + testOutilsVisibles().filter(a => RT_OUTILS[a.id]).map(a => '<button type="button" data-o="' + a.id + '" aria-pressed="false">' + RT_OUTILS[a.id] + '</button>').join("") + '</div>'
       + '<h3>Appréciation</h3>' + Object.entries(RT_CRITERES).map(([k, v]) => '<div class="rt-crit"><span>' + v + '</span><span class="rt-et" data-c="' + k + '">' + [1,2,3,4,5].map(n => '<button type="button" data-n="' + n + '" aria-label="' + n + ' étoile' + (n > 1 ? "s" : "") + '">★</button>').join("") + '</span></div>').join("")
-      + '<h3>Temps gagné</h3>'
-      + '<p class="rt-q">Sans l’outil, cette tâche vous aurait pris…</p><div class="rt-puces" data-t="sans">' + RT_SANS.map(([v, l]) => '<button type="button" data-v="' + v + '" aria-pressed="false">' + l + '</button>').join("") + '</div>'
-      + '<p class="rt-q">Avec l’outil, elle a pris…</p><div class="rt-puces" data-t="avec">' + RT_AVEC.map(([v, l]) => '<button type="button" data-v="' + v + '" aria-pressed="false">' + l + '</button>').join("") + '</div>'
       + '<h3>Commentaires</h3>' + Object.entries(RT_COMM).map(([k, v]) => '<label for="rt-' + k + '">' + v + '</label><textarea id="rt-' + k + '" maxlength="2000"></textarea>').join("")
       + '<h3>Photo d’écran (facultatif)</h3><div class="rt-photo"><label>📷 Joindre une capture<input type="file" accept="image/*" hidden class="rt-fichier"></label><img class="rt-apercu" alt="Capture jointe" hidden><button type="button" class="rt-s rt-ote" hidden>Retirer</button></div>'
       + '<button type="button" class="rt-envoyer">Envoyer mon retour</button><div class="rt-msg" role="status"></div>'
       + '<div class="rt-reglages" hidden></div>'
       + '<h3 class="rt-titre-liste">Mes retours</h3><div class="rt-filtre" hidden></div><div class="rt-liste"></div></div>';
     document.body.appendChild(z);
-    const choix = {outil: null, notes: {}, sans: null, avec: null, photo: null};
+    const choix = {outil: null, notes: {}, photo: null};
     z.querySelector(".rt-fermer").onclick = () => { z.hidden = true; testEtatRafraichir(); };
-    z.querySelectorAll(".rt-puces").forEach(g => g.querySelectorAll("button").forEach(b => b.onclick = () => {
-      const k = g.dataset.t, v = Number(b.dataset.v); choix[k] = choix[k] === v ? null : v;
-      g.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(Number(x.dataset.v) === choix[k]))); }));
     const fic = z.querySelector(".rt-fichier"), ap = z.querySelector(".rt-apercu"), ote = z.querySelector(".rt-ote");
     const sansPhoto = () => { choix.photo = null; ap.hidden = true; ap.removeAttribute("src"); ote.hidden = true; fic.value = ""; };
     ote.onclick = sansPhoto;
@@ -1674,18 +1574,17 @@ function retourOuvrir(outilChoisi){
       if(!choix.outil){ msg.textContent = "Choisissez d’abord l’outil essayé."; return; }
       const notes = {}; Object.entries(choix.notes).forEach(([k, v]) => { if(v) notes[k] = v; });
       const commentaires = {}; Object.keys(RT_COMM).forEach(k => { const v = z.querySelector("#rt-" + k).value.trim(); if(v) commentaires[k] = v; });
-      if(!Object.keys(notes).length && !Object.keys(commentaires).length && choix.sans == null && !choix.photo){ msg.textContent = "Donnez au moins une note ou un commentaire."; return; }
+      if(!Object.keys(notes).length && !Object.keys(commentaires).length && !choix.photo){ msg.textContent = "Donnez au moins une note ou un commentaire."; return; }
       btn.disabled = true; msg.textContent = "Envoi…";
       try{
         const corps = {jeton: ACCES.session.jeton, outil: choix.outil, notes, commentaires};
-        if(choix.sans != null){ corps.temps_sans = choix.sans; if(choix.avec != null) corps.temps_avec = choix.avec; }
         if(choix.photo) corps.photo = choix.photo;
         await carnet("t_retour", corps);
         msg.textContent = "Merci, votre retour sur " + RT_OUTILS[choix.outil] + " est enregistré.";
         testNoter(choix.outil);
         testRecompense("Merci pour votre avis sur " + RT_OUTILS[choix.outil] + " !", "★");
         choix.notes = {}; z.querySelectorAll(".rt-et button").forEach(x => x.classList.remove("on")); Object.keys(RT_COMM).forEach(k => { z.querySelector("#rt-" + k).value = ""; });
-        choix.sans = choix.avec = null; z.querySelectorAll(".rt-puces button").forEach(x => x.setAttribute("aria-pressed", "false")); sansPhoto();
+        sansPhoto();
         retourListe();
       }catch(e){ msg.textContent = e.message || "Envoi impossible, réessayez."; }
       btn.disabled = false;
@@ -1717,7 +1616,6 @@ async function retourListe(){
       : '<div class="rt-l"><small>' + rtEsc(date(x.le)) + (d.admin ? ' — ' + rtEsc(x.testeur) : '') + '</small><p><b>' + rtEsc(x.nom_outil) + '</b></p>'
         + Object.entries(RT_CRITERES).filter(([k]) => x.notes && x.notes[k]).map(([k, v]) => '<p>' + v + ' : <span class="et">' + rtEtoiles(x.notes[k]) + '</span></p>').join("")
         + Object.entries(RT_COMM).filter(([k]) => x.commentaires && x.commentaires[k]).map(([k, v]) => '<p><i>' + v + ' :</i> ' + rtEsc(x.commentaires[k]) + '</p>').join("")
-        + (x.notes && x.notes.temps_sans != null ? '<p>Temps : ' + rtDuree(x.notes.temps_sans) + ' sans l’outil' + (x.notes.temps_avec != null ? ', ' + rtDuree(x.notes.temps_avec) + ' avec' : '') + '</p>' : '')
         + (x.photo ? '<button type="button" class="rt-voir" data-photo="' + x.id + '">Voir la capture</button>' : '')
         + (x.traite_le ? '<div><span class="rt-fait">✓ C’est fait</span>' + (x.reponse ? ' <i>' + rtEsc(x.reponse) + '</i>' : '') + '</div>' : '')
         + (d.admin ? (x.traite_le ? '<div class="rt-trait"><button type="button" class="rt-s" data-defaire="' + x.id + '">Annuler « c’est fait »</button></div>'
@@ -1919,8 +1817,8 @@ function openApp(a, essai){
   loader.classList.remove("hide");
   fallback.classList.remove("show");
   cadreAller(adresseEssai(a, essai));
-  testFiligrane(!!a.test);   /* 15/12/2026 : filigrane à votre nom (mode test seulement) */
   appview.classList.add("open");
+  presenceSignal();   /* 18/12/2026 : première minute d'utilisation */
   history.pushState({app:a.id}, "", "#"+a.id);
 
   clearTimeout(loadTimer);
@@ -1937,8 +1835,18 @@ frame.addEventListener("load", ()=>{
   fallback.classList.remove("show");
   clearTimeout(loadTimer);
 });
+/* 18/12/2026 (JFD, 17/12 au soir) — TEMPS D'UTILISATION MESURÉ, et non plus déclaré : tant qu'un outil est ouvert dans
+   le cadre du lanceur ET que la page est visible à l'écran, un signal part chaque minute vers CARNET (u_presence :
+   personne, outil, minute ; jamais le contenu d'un dossier). Les outils ouverts dans un onglet à part (HISTO, VITIS…)
+   ne sont pas mesurés d'ici : il faudra un ajout dans leur propre code. */
+function presenceSignal(){
+  if(!current || !current.id || !appview.classList.contains("open") || document.visibilityState !== "visible") return;
+  if(!ACCES.session || !ACCES.session.jeton) return;
+  carnet("u_presence", {jeton: ACCES.session.jeton, outil: String(current.id).toLowerCase(), source: MODE_TEST ? "test" : "lanceur"}).catch(() => {});
+}
+setInterval(presenceSignal, 60000);
 function goHome(){
-  appview.classList.remove("open"); testFiligrane(false);
+  appview.classList.remove("open");
   if(testBadgeEnAttente){ const b = testBadgeEnAttente; testBadgeEnAttente = null; setTimeout(() => testRecompense(b[0], b[1]), 600); }
   if(MODE_TEST && testDernier && !testDehors) setTimeout(bandeauInviter, 400);
   setTimeout(()=>{ cadreAller("about:blank"); }, 340);
