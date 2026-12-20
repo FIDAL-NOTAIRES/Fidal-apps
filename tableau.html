@@ -553,7 +553,7 @@ function couts(){
 }
 function bandeau(){
   const L = (D.flux || []).slice(0, 18), C = A.cur;
-  const items = L.map((x) => '<span class="' + (x.genre === "erreur" ? "err" : "") + '">' + fmtH(x.le) + ' <b>' + esc(x.nom) + '</b> ' + (x.genre === "erreur" ? "erreur dans" : x.genre === "retour" ? "avis sur" : "ouvre") + ' <b>' + esc(nomOutil(x.outil)) + '</b></span>').join("");
+  const items = L.map((x) => '<span class="' + (x.genre === "erreur" ? "err" : "") + '">' + (fmtJ(x.le) === fmtJ(Date.now()) ? "" : fmtJ(x.le) + " ") + fmtH(x.le) + ' <b>' + esc(x.nom) + '</b> ' + (x.genre === "erreur" ? "erreur dans" : x.genre === "retour" ? "avis sur" : "ouvre") + ' <b>' + esc(nomOutil(x.outil)) + '</b></span>').join("");
   const resume = '<span>Ouvertures ' + PERIODES[periode] + ' <b>' + fmtN(C.n) + '</b></span><span>Temps d\'utilisation <b>' + duree(C.mn) + '</b></span><span>Personnes <b>' + fmtN(C.pers.size) + '</b></span>';
   $("piste").innerHTML = (resume + (items || "<span>Aucun mouvement noté pour l'instant.</span>")).repeat(2);
 }
