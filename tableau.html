@@ -7,353 +7,290 @@
 <title>Tableau de bord — FIDAL Apps</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Exo+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!--
-  17/12/2026 — TABLEAU DE BORD D'UTILISATION (JFD : « priorité du jour », « page à part », réalisation futuriste ;
-  inspiration : captures versées le 17/12 — bureau bleu glacier, sphère filaire reliée à des voies, journal défilant,
-  engrenages). Réservé à l'administrateur général : la page lit la connexion du lanceur (même adresse) et interroge
-  CARNET (action u_tableau). Rien n'est écrit. Actualisation chaque minute. ?demo = données fictives, pour essai.
+  17/12/2026 — TABLEAU DE BORD D'UTILISATION (JFD : page à part, réalisation futuriste). Réservé à l'administrateur
+  général : la page lit la connexion du lanceur (même adresse) et interroge CARNET (u_tableau). Rien n'est écrit.
+  18/12/2026 — v2, les 13 arbitrages du 17/12 au soir :
+   1 journal : le plus récent en haut, 5 lignes visibles, le reste en dépliant ; nom et prénom, sans « FIDAL Test » ;
+   2 chiffres, titres et courbes suivent le bouton de période ; 3 une ligne compacte par outil, triée par activité,
+     outils sans activité repliés, mini-courbe recalculée selon la période ; 4 chiffres sans zéro barré (Exo 2) ;
+   5 « Régime du jour » supprimé : l'activité de la dernière heure, comparée à l'habitude à cette heure-là, règle la
+     vitesse du globe ; 7 un point lumineux par outil sur le globe, qui s'allume à chaque ouverture ;
+   8 flèche et écart en % avec la période précédente ; 9 clic sur un outil ou une personne → fiche de détail ;
+   10 alertes en haut ; 11 en haut, les 3 outils les plus utilisés et les 3 testeurs les plus actifs en utilisation ;
+   12 MODE MUR : tout sur un écran, globe au centre relié à gauche aux personnes (10 visibles) et à droite aux outils ;
+   13 temps gagné retiré ; remplacé par le TEMPS D'UTILISATION MESURÉ (signal par minute, outil ouvert et visible).
+   S'y ajoutent : un engrenage par utilisateur de Claude (vitesse = sa consommation) et les appels payants du mois
+   par outil (lus dans MORNING par CARNET). ?demo = données fictives, pour essai.
 -->
 <style>
 :root{
   --nuit:#050d1b; --nuit2:#0a1a30; --panneau:rgba(12,30,52,.62); --bord:rgba(109,213,220,.22); --bord-fort:rgba(109,213,220,.55);
   --cyan:#6DD5DC; --glace:#A9EEF3; --or:#E8C27A; --ambre:#F2B35B; --rouge:#FF7A7A; --vert:#7BE0A8;
-  --texte:#DCEEF2; --doux:#7FA3B0; --tres-doux:#4F7385;
-  --mono:'Share Tech Mono',ui-monospace,Menlo,Consolas,monospace; --disp:'Orbitron','Share Tech Mono',sans-serif; --sans:'Inter',system-ui,sans-serif;
+  --texte:#DCEEF2; --doux:#8FB2BE; --tres-doux:#5A8092;
+  --chiffres:'Exo 2',system-ui,sans-serif; --marque:'Orbitron','Exo 2',sans-serif;
 }
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--nuit);color:var(--texte);font-family:var(--sans);overflow-x:hidden}
-body{
-  background:
-    radial-gradient(1200px 700px at 70% -10%, rgba(40,110,170,.35), transparent 60%),
-    radial-gradient(900px 600px at -10% 110%, rgba(30,160,170,.22), transparent 60%),
-    linear-gradient(180deg, #06101f 0%, #050d1b 100%);
-}
-/* trame fine et montagne en filigrane (esprit « glacier » des captures) */
+html,body{margin:0;min-height:100%;background:var(--nuit);color:var(--texte);font-family:var(--chiffres);font-variant-numeric:tabular-nums lining-nums;overflow-x:hidden}
+body{background:
+  radial-gradient(1200px 700px at 50% -10%, rgba(40,110,170,.32), transparent 60%),
+  radial-gradient(900px 600px at -10% 110%, rgba(30,160,170,.18), transparent 60%),
+  linear-gradient(180deg,#06101f 0%,#050d1b 100%)}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-  background-image:linear-gradient(rgba(109,213,220,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(109,213,220,.045) 1px,transparent 1px);
-  background-size:40px 40px;mask-image:radial-gradient(ellipse at 50% 40%,#000 30%,transparent 85%)}
-.montagne{position:fixed;left:0;right:0;bottom:0;height:38vh;z-index:0;pointer-events:none;opacity:.22}
-.ecran{position:relative;z-index:1;padding:14px 18px 22px;max-width:1920px;margin:0 auto}
+  background-image:linear-gradient(rgba(109,213,220,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(109,213,220,.04) 1px,transparent 1px);
+  background-size:40px 40px;mask-image:radial-gradient(ellipse at 50% 45%,#000 30%,transparent 85%)}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--glace);outline-offset:2px}
 
-/* ---------- barre du haut ---------- */
-.barre{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:8px 4px 10px;border-bottom:1px solid var(--bord)}
-.marque{font-family:var(--disp);font-weight:700;letter-spacing:.14em;font-size:15px;color:var(--glace);display:flex;align-items:center;gap:10px;white-space:nowrap}
-.marque .losange{width:12px;height:12px;transform:rotate(45deg);border:2px solid var(--cyan);box-shadow:0 0 10px var(--cyan)}
-.marque small{font-family:var(--mono);font-weight:400;color:var(--doux);letter-spacing:.08em;font-size:12px}
-.direct{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:#04121c;background:var(--cyan);padding:3px 8px;border-radius:3px;display:inline-flex;align-items:center;gap:6px}
+/* ---------- le mur : une seule hauteur d'écran sur un grand écran ---------- */
+.mur{position:relative;z-index:1;display:grid;gap:10px;padding:10px 16px 12px;max-width:2200px;margin:0 auto;
+  grid-template-rows:auto auto auto auto minmax(0,1fr) auto}
+@media (min-width:1300px) and (min-height:760px){ .mur{height:100vh} html,body{overflow:hidden} }
+
+/* barre du haut */
+.barre{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:2px 2px 8px;border-bottom:1px solid var(--bord)}
+.marque{font-family:var(--marque);font-weight:700;letter-spacing:.14em;font-size:14px;color:var(--glace);display:flex;align-items:center;gap:10px;white-space:nowrap}
+.marque .losange{width:11px;height:11px;transform:rotate(45deg);border:2px solid var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.direct{font-size:11px;font-weight:700;letter-spacing:.1em;color:#04121c;background:var(--cyan);padding:3px 8px;border-radius:3px;display:inline-flex;align-items:center;gap:6px}
 .direct i{width:7px;height:7px;border-radius:50%;background:#04121c;animation:pouls 1.4s infinite}
-.direct.demo{background:var(--ambre)}
-.direct.hors{background:var(--rouge)}
+.direct.demo{background:var(--ambre)} .direct.hors{background:var(--rouge)}
 @keyframes pouls{0%,100%{opacity:1}50%{opacity:.2}}
+.horloge{display:flex;align-items:baseline;gap:8px;color:var(--glace)}
+.horloge .hm{font-weight:800;font-size:26px;letter-spacing:.02em;text-shadow:0 0 14px rgba(109,213,220,.45)}
+.horloge .sec{font-weight:600;font-size:14px;color:var(--cyan)}
+.horloge .dt{font-size:13px;color:var(--doux)}
 .periodes{margin-left:auto;display:flex;border:1px solid var(--bord-fort);border-radius:4px;overflow:hidden}
-.periodes button{font-family:var(--mono);font-size:12px;letter-spacing:.08em;background:transparent;color:var(--doux);border:0;padding:7px 12px;cursor:pointer;text-transform:uppercase}
+.periodes button{font-size:13px;font-weight:600;background:transparent;color:var(--doux);border:0;padding:7px 13px;cursor:pointer}
 .periodes button+button{border-left:1px solid var(--bord)}
 .periodes button.actif{background:rgba(109,213,220,.16);color:var(--glace);box-shadow:inset 0 -2px 0 var(--cyan)}
-.etat{font-family:var(--mono);font-size:12px;color:var(--doux);text-align:right;white-space:nowrap}
-.etat b{color:var(--glace);font-weight:400}
+.etat{font-size:12px;color:var(--doux);white-space:nowrap}
+.etat b{color:var(--glace);font-weight:600}
 
-/* ---------- bandeau défilant ---------- */
-.defile{position:relative;overflow:hidden;height:28px;border-bottom:1px solid var(--bord);font-family:var(--mono);font-size:12px;color:var(--doux);
-  mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
-.defile .piste{position:absolute;white-space:nowrap;top:6px;left:64px;animation:defiler 90s linear infinite}
-.defile span{margin-right:34px}
-.defile span b{color:var(--glace);font-weight:400}
-.defile span.err b{color:var(--ambre)}
-.defile .etiq{position:absolute;left:0;top:0;bottom:0;z-index:2;background:var(--rouge);color:#2a0606;font-weight:700;padding:6px 10px;letter-spacing:.1em}
+/* alertes */
+.alertes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-height:30px}
+.alerte{display:inline-block;text-align:left;line-height:1.4;font-size:13px;padding:4px 10px;border-radius:4px;border:1px solid;cursor:pointer;background:transparent;color:var(--texte)}
+.alerte b{font-weight:700}
+.alerte.rouge{border-color:rgba(255,122,122,.55);background:rgba(255,122,122,.10)} .alerte.rouge b{color:var(--rouge)}
+.alerte.ambre{border-color:rgba(242,179,91,.5);background:rgba(242,179,91,.08)} .alerte.ambre b{color:var(--ambre)}
+.alerte.calme{border-color:rgba(123,224,168,.35);color:var(--vert);cursor:default}
+
+/* bandeau défilant */
+.defile{position:relative;overflow:hidden;height:24px;font-size:12.5px;color:var(--doux);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.defile .piste{position:absolute;white-space:nowrap;top:3px;left:0;animation:defiler 100s linear infinite}
+.defile span{margin-right:34px} .defile span b{color:var(--glace);font-weight:600} .defile span.err b{color:var(--ambre)}
 @keyframes defiler{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 
-/* ---------- grille ---------- */
-.grille{display:grid;gap:14px;margin-top:14px;grid-template-columns:330px minmax(0,1fr) minmax(0,1fr);grid-template-areas:
-  "pilote noyau noyau" "pilote journal chaleur" "essais essais essais" "claude claude claude"}
-.panneau{position:relative;background:var(--panneau);border:1px solid var(--bord);border-radius:6px;padding:14px 16px;backdrop-filter:blur(6px);
-  box-shadow:0 0 0 1px rgba(0,0,0,.2) inset, 0 10px 40px rgba(0,0,0,.25)}
-.panneau::before,.panneau::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--cyan);opacity:.7}
-.panneau::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
-.panneau::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
-.titre{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--glace);text-transform:uppercase;display:flex;align-items:center;gap:8px;margin:0 0 10px}
-.titre::before{content:"◆";color:var(--cyan);font-size:10px}
-.titre em{font-style:normal;color:var(--tres-doux);letter-spacing:.1em}
-.titre .droite{margin-left:auto;color:var(--doux)}
-.pilote{grid-area:pilote;display:flex;flex-direction:column;gap:14px}
-.noyau{grid-area:noyau;min-height:470px}
-.journal{grid-area:journal}
-.chaleur{grid-area:chaleur}
-.essais{grid-area:essais}
+/* rangée des chiffres et des podiums */
+.haut{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.35fr) minmax(0,1.35fr)}
+.panneau{position:relative;background:var(--panneau);border:1px solid var(--bord);border-radius:6px;padding:10px 14px;backdrop-filter:blur(6px);min-width:0}
+.panneau::before,.panneau::after{content:"";position:absolute;width:12px;height:12px;border:2px solid var(--cyan);opacity:.65}
+.panneau::before{top:-1px;left:-1px;border-right:0;border-bottom:0} .panneau::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+.titre{font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--glace);display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.titre::before{content:"";width:6px;height:6px;transform:rotate(45deg);background:var(--cyan)}
+.titre .droite{margin-left:auto;color:var(--doux);font-weight:400;font-size:12px}
+.chiffre .v{font-weight:800;font-size:32px;line-height:1.05;color:var(--glace);text-shadow:0 0 14px rgba(109,213,220,.3)}
+.chiffre .v small{font-size:15px;font-weight:600;color:var(--doux)}
+.chiffre .l{font-size:13px;color:var(--doux);margin-top:3px}
+.ecart{font-size:12.5px;font-weight:700;margin-left:6px;white-space:nowrap}
+.ecart.hausse{color:var(--vert)} .ecart.baisse{color:var(--ambre)} .ecart.egal{color:var(--tres-doux)}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.marche{border:1px solid var(--bord);border-radius:4px;padding:6px 8px;background:rgba(5,15,28,.5);cursor:pointer;text-align:left;color:var(--texte);min-width:0}
+.marche .rang{font-weight:800;font-size:13px;color:var(--or)}
+.marche .rang.r2{color:#C9D6DE} .marche .rang.r3{color:#D59A6A}
+.marche .nm{white-space:normal;font-weight:700;font-size:14px;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.marche .vv{display:block;font-size:12.5px;color:var(--doux)}
+.marche.vide{cursor:default;color:var(--tres-doux)}
 
-/* ---------- pilote : horloge, salutation, chiffres, engrenages ---------- */
-.horloge{font-family:var(--disp);font-weight:900;color:var(--glace);text-shadow:0 0 18px rgba(109,213,220,.55);line-height:1;display:flex;align-items:baseline;gap:6px}
-.horloge .hm{font-size:68px;letter-spacing:.02em}
-.horloge .sec{font-size:24px;color:var(--cyan)}
-.date{font-family:var(--mono);color:var(--doux);font-size:13px;letter-spacing:.08em;margin-top:6px;text-transform:uppercase}
-.salut{font-size:16px;color:var(--texte);margin-top:12px}
-.salut b{color:var(--glace);font-weight:600}
-.cadran{position:relative;height:6px;background:rgba(109,213,220,.1);border-radius:3px;margin-top:12px;overflow:hidden}
-.cadran i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--cyan),var(--glace));box-shadow:0 0 10px var(--cyan)}
-.cadran-leg{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--tres-doux);margin-top:4px;letter-spacing:.08em}
-.chiffres{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.chiffre{border:1px solid var(--bord);border-radius:5px;padding:10px 12px;background:rgba(5,15,28,.5)}
-.chiffre .v{font-family:var(--disp);font-weight:700;font-size:30px;color:var(--glace);line-height:1.05}
-.chiffre .v small{font-size:14px;color:var(--doux);font-weight:500}
-.chiffre .l{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--doux);text-transform:uppercase;margin-top:4px}
-.chiffre .s{font-family:var(--mono);font-size:11px;color:var(--tres-doux);margin-top:2px}
-.chiffre.grand{grid-column:1/-1}
-.chiffre.grand .v{font-size:44px;color:var(--cyan);text-shadow:0 0 16px rgba(109,213,220,.45)}
-.engrenages{display:flex;align-items:center;gap:12px}
-.engrenages svg{width:150px;height:108px;flex:none}
-.engrenages .t{font-family:var(--mono);font-size:11px;color:var(--doux);letter-spacing:.06em;line-height:1.6}
-.engrenages .t b{display:block;font-family:var(--disp);font-size:22px;color:var(--or);font-weight:700;letter-spacing:.02em}
+/* rangée centrale : personnes · globe · outils */
+.centre{position:relative;display:grid;gap:10px;grid-template-columns:minmax(260px,1fr) minmax(320px,1.15fr) minmax(300px,1.1fr);min-height:0}
+.centre > .panneau{display:flex;flex-direction:column;min-height:0}
+.liste{display:flex;flex-direction:column;gap:3px;min-height:0;overflow:hidden;position:relative;z-index:2}
+.liste.ouverte{overflow-y:auto}
+.ligne-p,.ligne-o{display:grid;align-items:center;gap:8px;padding:3px 8px;border:1px solid transparent;border-radius:3px;cursor:pointer;background:rgba(5,15,28,.45);color:var(--texte);text-align:left;width:100%;font-size:13.5px;min-height:30px}
+.ligne-p:hover,.ligne-o:hover{border-color:var(--bord-fort)}
+.ligne-p{grid-template-columns:30px minmax(0,1fr) 70px 46px 52px}
+.ligne-o{grid-template-columns:10px minmax(0,1fr) 64px 40px 48px 66px}
+.ligne-o.flash{border-color:var(--c);box-shadow:0 0 14px -4px var(--c)}
+.pastille{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#04121c;background:var(--glace)}
+.ligne-p.testeur .pastille{background:var(--or)}
+.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.nm small{font-weight:500;color:var(--tres-doux);margin-left:6px;font-size:11px}
+.part{height:7px;border-radius:2px;background:rgba(109,213,220,.08);overflow:hidden}
+.part i{display:block;height:100%;background:linear-gradient(90deg,rgba(109,213,220,.35),var(--cyan))}
+.num{text-align:right;font-weight:700} .num.doux{font-weight:500;color:var(--doux);font-size:12.5px}
+.point{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.mini{width:64px;height:20px;display:block}
+.marque-t{font-size:10px;font-weight:700;padding:0 4px;border-radius:2px;margin-left:6px;vertical-align:1px;color:#1d1204;background:var(--or)}
+.marque-t.maitre{background:var(--ambre)} .marque-t.err{background:var(--rouge);color:#2a0606}
+.deplier{margin-top:6px;align-self:flex-start;font-size:12.5px;font-weight:600;color:var(--glace);background:transparent;border:1px solid var(--bord);border-radius:3px;padding:4px 10px;cursor:pointer;position:relative;z-index:2}
+.repli{font-size:12.5px;color:var(--tres-doux);padding:4px 8px}
+.vide{color:var(--doux);font-size:13.5px;padding:14px 4px;line-height:1.55}
+.entete-l{display:grid;align-items:center;gap:8px;padding:0 8px 4px;font-size:11.5px;color:var(--tres-doux)}
+.entete-l span:not(:first-child){text-align:right}
+.globe{align-items:center;justify-content:space-between}
+.globe-zone{flex:1;width:100%;min-height:260px;position:relative}
+.globe-leg{font-size:12.5px;color:var(--doux);text-align:center;line-height:1.5}
+.globe-leg b{color:var(--glace);font-weight:700}
+.globe-leg .rythme{display:inline-block;margin-top:2px;font-weight:700;color:var(--or)}
+#toile{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 
-/* ---------- noyau : sphère + voies ---------- */
-.noyau-corps{position:relative;display:grid;grid-template-columns:minmax(260px,1fr) minmax(300px,1.05fr);gap:10px;height:calc(100% - 28px);min-height:430px}
-.noyau canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.sphere-zone{position:relative;min-height:400px}
-.sphere-leg{position:absolute;left:0;bottom:0;font-family:var(--mono);font-size:11px;color:var(--tres-doux);letter-spacing:.08em;line-height:1.6}
-.sphere-leg b{color:var(--glace);font-weight:400}
-.voies{position:relative;display:flex;flex-direction:column;gap:6px;z-index:1;align-self:center}
-.voie{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 10px;padding:6px 8px 6px 14px;border:1px solid var(--bord);border-radius:4px;background:rgba(5,15,28,.55);position:relative;transition:box-shadow .3s,border-color .3s}
-.voie::before{content:"";position:absolute;left:-1px;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--c)}
-.voie.flash{border-color:var(--c);box-shadow:0 0 18px -4px var(--c)}
-.voie .nom{font-family:var(--disp);font-weight:700;font-size:12.5px;letter-spacing:.08em;color:var(--texte);white-space:nowrap}
-.voie .badge{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;padding:1px 5px;border-radius:2px;margin-left:6px;vertical-align:2px}
-.badge.apps{color:#04121c;background:rgba(109,213,220,.75)}
-.badge.test{color:#1d1204;background:var(--or)}
-.badge.maitre{color:#1d1204;background:var(--ambre)}
-.badge.err{color:#2a0606;background:var(--rouge)}
-.voie .meta{font-family:var(--mono);font-size:10.5px;color:var(--tres-doux);letter-spacing:.04em}
-.voie svg{width:100%;height:26px;display:block}
-.voie .n{font-family:var(--disp);font-weight:700;font-size:20px;color:var(--c);text-align:right;min-width:46px;text-shadow:0 0 12px color-mix(in srgb,var(--c) 50%,transparent)}
-.voie .gauche{min-width:0}
-.voies .reste{font-family:var(--mono);font-size:11px;color:var(--tres-doux);padding:2px 4px}
-.vide{font-family:var(--mono);color:var(--doux);font-size:13px;padding:20px 4px;line-height:1.6}
-
-/* ---------- journal façon terminal ---------- */
-.terminal{font-family:var(--mono);font-size:12.5px;line-height:1.65;height:300px;overflow:hidden;position:relative;
-  mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 100%)}
-.terminal .ligne{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--doux)}
-.terminal .ligne .h{color:var(--tres-doux)}
-.terminal .ligne .q{color:var(--glace)}
-.terminal .ligne .o{color:var(--c,var(--cyan))}
-.terminal .ligne.err{color:var(--ambre)}
-.terminal .ligne.avis{color:var(--vert)}
-.terminal .ligne.neuve{animation:arrivee 1.2s ease-out}
+/* rangée du bas */
+.bas{display:grid;gap:10px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,1fr);min-height:0}
+.journal .ln{display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px;font-size:13px;padding:3px 0;border-bottom:1px dashed rgba(109,213,220,.1)}
+.journal .ln .h{color:var(--tres-doux)} .journal .ln .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.journal .ln .q{color:var(--glace);font-weight:600} .journal .ln .o{color:var(--c,var(--cyan));font-weight:700}
+.journal .ln.err .t{color:var(--ambre)} .journal .ln.avis .t{color:var(--vert)}
+.journal .ln.neuve{animation:arrivee 1.4s ease-out}
 @keyframes arrivee{from{background:rgba(109,213,220,.22)}to{background:transparent}}
-.invite{font-family:var(--mono);font-size:12.5px;color:var(--cyan);margin-top:6px}
-.invite i{display:inline-block;width:8px;height:14px;background:var(--cyan);vertical-align:-2px;animation:pouls 1s steps(1) infinite}
-
-/* ---------- carte de chaleur + personnes ---------- */
-.carte{display:grid;grid-template-columns:30px repeat(24,minmax(0,1fr));gap:2px;font-family:var(--mono);font-size:9.5px;color:var(--tres-doux)}
+.journal .corps{max-height:none;overflow:hidden} .journal .corps.ouvert{max-height:300px;overflow-y:auto}
+.carte{display:grid;grid-template-columns:26px repeat(24,minmax(0,1fr));gap:2px;font-size:9.5px;color:var(--tres-doux)}
 .carte .c{aspect-ratio:1/1;border-radius:2px;background:rgba(109,213,220,.06)}
-.carte .j{display:flex;align-items:center}
 .carte .hh{text-align:center}
-.gens{margin-top:14px;display:flex;flex-direction:column;gap:5px}
-.gens .g{display:grid;grid-template-columns:44px 1fr 36px;align-items:center;gap:8px;font-family:var(--mono);font-size:12px}
-.gens .g .q{color:var(--glace);letter-spacing:.06em}
-.gens .g .b{height:9px;border-radius:2px;background:rgba(109,213,220,.08);overflow:hidden}
-.gens .g .b i{display:block;height:100%;background:linear-gradient(90deg,rgba(109,213,220,.35),var(--cyan));box-shadow:0 0 8px rgba(109,213,220,.5)}
-.gens .g .n{text-align:right;color:var(--texte)}
-.sous{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--doux);text-transform:uppercase;margin:14px 0 6px}
+.jauges{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.jauge{text-align:center} .jauge svg{width:100%;max-width:70px;height:auto} .jauge .l{font-size:10.5px;color:var(--doux);line-height:1.2}
+.lignes-test{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.lignes-test .chiffre .v{font-size:22px} .lignes-test .chiffre .l{font-size:12px}
+.err1{font-size:12px;color:var(--doux);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.err1 b{color:var(--ambre)}
+.engrenages{display:flex;flex-wrap:wrap;gap:2px 4px;align-items:flex-end;cursor:pointer}
+.eng{text-align:center;font-size:10.5px;color:var(--doux);width:54px}
+.eng svg{width:54px;height:54px;display:block}
+.eng.inactif{color:var(--tres-doux)}
+.couts .ln{display:grid;grid-template-columns:minmax(0,1fr) 70px 56px;gap:8px;align-items:center;font-size:13px;padding:2px 0}
+.couts .ln .b{height:7px;border-radius:2px;background:rgba(232,194,122,.1);overflow:hidden} .couts .ln .b i{display:block;height:100%;background:linear-gradient(90deg,rgba(232,194,122,.4),var(--or))}
+.couts .tot{font-weight:800;font-size:24px;color:var(--or)} .couts .tot small{font-size:13px;color:var(--doux);font-weight:500}
 
-/* ---------- FIDAL Test ---------- */
-.essais-corps{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.4fr;gap:18px}
-.jauges{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.jauge{text-align:center}
-.jauge svg{width:100%;max-width:92px;height:auto}
-.jauge .l{font-family:var(--mono);font-size:10px;color:var(--doux);letter-spacing:.04em;line-height:1.3;margin-top:2px}
-.essai-chiffres{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.vote .r{margin-bottom:8px}
-.vote .r .t{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--texte);margin-bottom:3px}
-.vote .r .b{height:8px;background:rgba(232,194,122,.1);border-radius:2px;overflow:hidden}
-.vote .r .b i{display:block;height:100%;background:linear-gradient(90deg,rgba(232,194,122,.4),var(--or))}
-.erreurs .e{font-family:var(--mono);font-size:11.5px;line-height:1.5;color:var(--doux);padding:5px 0;border-bottom:1px dashed rgba(109,213,220,.12)}
-.erreurs .e b{color:var(--ambre);font-weight:400}
-.erreurs .e .m{color:var(--texte);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.erreurs .rien{font-family:var(--mono);font-size:12px;color:var(--vert)}
+/* fiche de détail */
+.fiche{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(3,9,18,.78);backdrop-filter:blur(5px)}
+.fiche[hidden]{display:none}
+.fiche .boite{position:relative;width:min(760px,calc(100% - 32px));max-height:calc(100vh - 40px);overflow:auto;background:var(--nuit2);border:1px solid var(--bord-fort);border-radius:8px;padding:18px 20px}
+.fiche h2{font-weight:800;font-size:24px;margin:0 0 2px;color:var(--glace)}
+.fiche .sous{color:var(--doux);font-size:14px;margin-bottom:12px}
+.fiche .fermer{position:absolute;top:12px;right:12px;background:transparent;border:1px solid var(--bord-fort);color:var(--glace);border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:600}
+.fiche table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 14px}
+.fiche th{font-weight:500;font-size:12.5px;color:var(--doux);text-align:right;padding:4px 8px;border-bottom:1px solid var(--bord)}
+.fiche td{padding:5px 8px;text-align:right;border-bottom:1px dashed rgba(109,213,220,.1)}
+.fiche th:first-child,.fiche td:first-child{text-align:left}
+.fiche h3{font-size:14px;font-weight:700;color:var(--glace);margin:12px 0 4px}
+.fiche .grande-courbe{width:100%;height:80px;display:block}
+.fiche .note{font-size:13px;color:var(--doux)}
+.fiche textarea{width:100%;min-height:100px;margin-top:6px;background:rgba(5,15,28,.7);color:var(--texte);border:1px solid var(--bord);border-radius:4px;padding:8px;font-family:inherit;font-size:13px}
+.fiche .action{margin-top:6px;font-weight:700;background:var(--cyan);color:#04121c;border:0;border-radius:4px;padding:8px 14px;cursor:pointer}
 
-/* ---------- consommation Claude ---------- */
-.claude{grid-area:claude}
-.claude-corps{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px}
-.lic{display:flex;flex-direction:column;gap:10px}
-.badge.premium{color:#1d1204;background:var(--or)}
-.badge.standard{color:#04121c;background:rgba(109,213,220,.75)}
-.badge.sans{color:var(--doux);background:rgba(109,213,220,.08);border:1px solid var(--bord)}
-.cl-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
-.cl-table th{font-weight:400;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--doux);text-align:right;padding:4px 8px;border-bottom:1px solid var(--bord);white-space:nowrap}
-.cl-table th:first-child,.cl-table td:first-child{text-align:left}
-.cl-table td{padding:6px 8px;border-bottom:1px dashed rgba(109,213,220,.1);text-align:right;color:var(--texte);white-space:nowrap}
-.cl-table td .nm{color:var(--glace)}
-.cl-table td .em{display:block;color:var(--tres-doux);font-size:10.5px}
-.cl-table td.barre{width:22%;min-width:120px}
-.cl-table td.barre .b{width:100%;min-width:120px;height:9px;border-radius:2px;background:rgba(109,213,220,.08);overflow:hidden;display:flex}
-.cl-table td.barre .b i{display:block;height:100%}
-.cl-table tr.inactif td{color:var(--ambre)}
-.cl-table td svg{width:90px;height:22px;display:block;margin-left:auto}
-.cl-scroll{overflow-x:auto}
-.legende{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--doux);margin:8px 0 0}
-.legende i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-.depot{margin-top:14px;font-family:var(--mono);font-size:12px;color:var(--doux)}
-.depot summary{cursor:pointer;color:var(--glace);letter-spacing:.08em}
-.depot textarea{width:100%;min-height:110px;margin-top:8px;background:rgba(5,15,28,.7);color:var(--texte);border:1px solid var(--bord);border-radius:4px;padding:8px;font-family:var(--mono);font-size:12px}
-.depot button{margin-top:8px;font-family:var(--mono);letter-spacing:.08em;background:var(--cyan);color:#04121c;border:0;border-radius:4px;padding:8px 14px;cursor:pointer}
-.depot .msg{margin-left:10px}
-@media (max-width:860px){ .claude-corps{grid-template-columns:minmax(0,1fr)} }
-
-/* ---------- voile (connexion, refus) ---------- */
-.voile{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(3,9,18,.86);backdrop-filter:blur(6px)}
+/* voile (connexion, refus) */
+.voile{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(3,9,18,.88);backdrop-filter:blur(6px)}
 .voile[hidden]{display:none}
 .voile .boite{max-width:460px;margin:16px;padding:26px 28px;border:1px solid var(--bord-fort);border-radius:8px;background:var(--nuit2);text-align:center}
-.voile h1{font-family:var(--disp);font-size:18px;letter-spacing:.12em;color:var(--glace);margin:0 0 12px}
+.voile h1{font-family:var(--marque);font-size:17px;letter-spacing:.12em;color:var(--glace);margin:0 0 12px}
 .voile p{color:var(--doux);line-height:1.6;margin:0 0 18px}
-.voile a{display:inline-block;font-family:var(--mono);letter-spacing:.1em;color:#04121c;background:var(--cyan);padding:9px 16px;border-radius:4px;text-decoration:none}
+.voile a{display:inline-block;font-weight:700;color:#04121c;background:var(--cyan);padding:9px 16px;border-radius:4px;text-decoration:none}
 
-@media (max-width:1250px){
-  .grille{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"pilote noyau" "journal chaleur" "essais essais" "claude claude"}
-  .essais-corps{grid-template-columns:1fr 1fr}
+/* écrans moyens et téléphones : on défile normalement */
+@media (max-width:1299px){ .bas{grid-template-columns:repeat(3,minmax(0,1fr))} .haut{grid-template-columns:repeat(4,minmax(0,1fr))} .haut .podiums{grid-column:span 2} }
+@media (min-width:1300px) and (max-width:1600px){ .chiffre .v{font-size:26px} .chiffre .l{font-size:12px} .marche{padding:5px 6px} .marche .nm{font-size:12.5px} .marche .vv{font-size:11.5px} .bas .titre{font-size:12.5px} .haut{grid-template-columns:repeat(4,minmax(0,.8fr)) minmax(0,1.4fr) minmax(0,1.4fr)} }
+@media (max-width:1099px){
+  .centre{grid-template-columns:minmax(0,1fr)} .globe{order:-1} .globe-zone{min-height:280px}
+  .bas{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .liste{overflow:visible}
 }
-@media (max-width:860px){
-  .ecran{padding:10px 16px 18px}
-  .grille{grid-template-columns:minmax(0,1fr);grid-template-areas:"pilote" "noyau" "journal" "chaleur" "essais" "claude"}
-  .noyau-corps{grid-template-columns:minmax(0,1fr);height:auto}
-  .sphere-zone{min-height:300px}
-  .essais-corps{grid-template-columns:minmax(0,1fr)}
-  .periodes{margin-left:0;width:100%}
-  .periodes button{flex:1;padding:7px 4px;font-size:11px}
-  .etat{text-align:left}
-  .horloge .hm{font-size:54px}
-  .marque small{display:none}
-  .titre{flex-wrap:wrap}
-  .carte{font-size:8px;grid-template-columns:24px repeat(24,minmax(0,1fr));gap:1px}
+@media (max-width:700px){
+  .mur{padding:8px 16px 16px}
+  .haut{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .haut .podiums{grid-column:1/-1}
+  .bas{grid-template-columns:minmax(0,1fr)}
+  .periodes{margin-left:0;width:100%} .periodes button{flex:1;padding:7px 4px;font-size:12px}
+  .ligne-p{grid-template-columns:30px minmax(0,1fr) 46px 52px} .ligne-p .part{display:none}
+  .ligne-o{grid-template-columns:10px minmax(0,1fr) 40px 48px 56px} .ligne-o .mini{display:none}
+  .entete-l{display:none}
+  .chiffre .v{font-size:26px}
 }
-@media (prefers-reduced-motion:reduce){ .defile .piste{animation-duration:400s} }
+@media (prefers-reduced-motion:reduce){ .defile .piste{animation-duration:400s} .direct i{animation:none} }
 </style>
 </head>
 <body>
-<svg class="montagne" viewBox="0 0 1600 400" preserveAspectRatio="none" aria-hidden="true">
-  <defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9EEF3" stop-opacity=".9"/><stop offset="1" stop-color="#0a1a30" stop-opacity="0"/></linearGradient></defs>
-  <path d="M0 400 L0 300 L120 250 L210 285 L330 190 L420 240 L520 150 L610 215 L700 120 L770 170 L840 60 L905 150 L990 105 L1080 200 L1170 140 L1260 230 L1360 175 L1450 250 L1600 210 L1600 400 Z" fill="url(#mg)"/>
-  <path d="M840 60 L870 105 L855 100 L840 130 L825 98 L812 108 Z" fill="#fff" opacity=".5"/>
-</svg>
-
-<div class="ecran">
+<div class="mur">
   <header class="barre">
-    <div class="marque"><span class="losange"></span>FIDAL NOTAIRES <small>// TABLEAU DE BORD DES OUTILS</small></div>
-    <span class="direct" id="direct"><i></i>EN DIRECT</span>
+    <div class="marque"><span class="losange"></span>FIDAL NOTAIRES</div>
+    <span class="direct" id="direct"><i></i>En direct</span>
+    <div class="horloge"><span class="hm" id="hm">--:--</span><span class="sec" id="sec">--</span><span class="dt" id="date"></span></div>
     <nav class="periodes" id="periodes" aria-label="Période">
       <button data-p="j">24 heures</button><button data-p="s" class="actif">Semaine</button><button data-p="m">Mois</button><button data-p="t">Depuis l'ouverture</button>
     </nav>
     <div class="etat" id="etat">Lecture de CARNET…</div>
   </header>
-  <div class="defile"><span class="etiq">● FIL</span><div class="piste" id="piste"></div></div>
 
-  <main class="grille">
-    <!-- pilote -->
-    <section class="panneau pilote">
-      <div>
-        <div class="horloge"><span class="hm" id="hm">--:--</span><span class="sec" id="sec">--</span></div>
-        <div class="date" id="date"></div>
-        <div class="salut" id="salut"></div>
-        <div class="cadran"><i id="jourBarre"></i></div>
-        <div class="cadran-leg"><span>8 H</span><span>PLAGE D'ACCÈS</span><span>19 H</span></div>
-      </div>
-      <div class="chiffres">
-        <div class="chiffre grand"><div class="v" id="kOuv">—</div><div class="l" id="kOuvL">Ouvertures</div><div class="s" id="kOuvS"></div></div>
-        <div class="chiffre"><div class="v" id="kPers">—</div><div class="l">Personnes</div><div class="s" id="kPersS"></div></div>
-        <div class="chiffre"><div class="v" id="kTest">—</div><div class="l">Testeurs actifs</div><div class="s">sur 7 jours</div></div>
-        <div class="chiffre"><div class="v" id="kOutils">—</div><div class="l">Outils ouverts</div><div class="s" id="kOutilsS"></div></div>
-        <div class="chiffre"><div class="v" id="kTemps">—</div><div class="l">Temps gagné</div><div class="s">déclaré par les testeurs</div></div>
-      </div>
-      <div class="engrenages">
-        <svg viewBox="0 0 150 108" id="engr" aria-hidden="true"></svg>
-        <div class="t">RÉGIME DU JOUR<b id="regime">—</b>ouvertures sur 24 heures</div>
-      </div>
-    </section>
+  <div class="alertes" id="alertes" aria-live="polite"></div>
+  <div class="defile" aria-hidden="true"><div class="piste" id="piste"></div></div>
 
-    <!-- noyau -->
-    <section class="panneau noyau">
-      <h2 class="titre">Le noyau <em>· outils · ouvertures</em><span class="droite" id="noyauDroite"></span></h2>
-      <div class="noyau-corps" id="noyauCorps">
-        <canvas id="toile"></canvas>
-        <div class="sphere-zone" id="sphereZone">
-          <div class="sphere-leg" id="sphereLeg"></div>
-        </div>
-        <div class="voies" id="voies"></div>
-      </div>
-    </section>
+  <section class="haut">
+    <div class="panneau chiffre"><div class="v" id="kOuv">—</div><div class="l" id="kOuvL">Ouvertures</div></div>
+    <div class="panneau chiffre"><div class="v" id="kTemps">—</div><div class="l" id="kTempsL">Temps d'utilisation</div></div>
+    <div class="panneau chiffre"><div class="v" id="kPers">—</div><div class="l" id="kPersL">Personnes</div></div>
+    <div class="panneau chiffre"><div class="v" id="kOutils">—</div><div class="l" id="kOutilsL">Outils utilisés</div></div>
+    <div class="panneau podiums"><h2 class="titre">Outils les plus utilisés<span class="droite" id="podOL"></span></h2><div class="podium" id="podO"></div></div>
+    <div class="panneau podiums"><h2 class="titre">Testeurs les plus actifs<span class="droite">en utilisation</span></h2><div class="podium" id="podT"></div></div>
+  </section>
 
-    <!-- journal -->
-    <section class="panneau journal">
-      <h2 class="titre">Journal <em>· en direct</em><span class="droite" id="journalDroite"></span></h2>
-      <div class="terminal" id="terminal"></div>
-      <div class="invite">carnet@fidal:~$ <i></i></div>
-    </section>
+  <section class="centre" id="centre">
+    <canvas id="toile"></canvas>
+    <div class="panneau">
+      <h2 class="titre">Personnes<span class="droite" id="gensD"></span></h2>
+      <div class="entete-l" style="grid-template-columns:30px minmax(0,1fr) 70px 46px 52px"><span></span><span>Nom</span><span>Part</span><span>Ouv.</span><span>Temps</span></div>
+      <div class="liste" id="gens"></div>
+    </div>
+    <div class="panneau globe">
+      <h2 class="titre" style="align-self:stretch">Le globe<span class="droite" id="globeD"></span></h2>
+      <div class="globe-zone" id="globeZone"></div>
+      <div class="globe-leg" id="globeLeg"></div>
+    </div>
+    <div class="panneau">
+      <h2 class="titre">Outils<span class="droite" id="outilsD"></span></h2>
+      <div class="entete-l" style="grid-template-columns:10px minmax(0,1fr) 64px 40px 48px 66px"><span></span><span>Outil</span><span>Courbe</span><span>Ouv.</span><span>Temps</span><span>Écart</span></div>
+      <div class="liste" id="outils"></div>
+    </div>
+  </section>
 
-    <!-- chaleur + personnes -->
-    <section class="panneau chaleur">
-      <h2 class="titre">Rythme <em>· heures × jours · 30 jours</em></h2>
-      <div class="carte" id="carte"></div>
-      <div class="sous" id="gensTitre">Personnes</div>
-      <div class="gens" id="gens"></div>
-    </section>
-
-    <!-- FIDAL Test -->
-    <section class="panneau essais">
-      <h2 class="titre">FIDAL Test <em>· avis · erreurs · vote</em><span class="droite" id="essaisDroite"></span></h2>
-      <div class="essais-corps">
-        <div><div class="sous" style="margin-top:0">Notes moyennes des avis (sur 5)</div><div class="jauges" id="jauges"></div></div>
-        <div>
-          <div class="sous" style="margin-top:0">Avis</div>
-          <div class="essai-chiffres">
-            <div class="chiffre"><div class="v" id="eRet">—</div><div class="l">Avis reçus</div></div>
-            <div class="chiffre"><div class="v" id="eNon">—</div><div class="l">À traiter</div></div>
-            <div class="chiffre" style="grid-column:1/-1"><div class="v" id="eErr">—</div><div class="l">Erreurs sur 7 jours</div><div class="s" id="eErrS"></div></div>
-          </div>
-        </div>
-        <div class="vote"><div class="sous" style="margin-top:0">Vote · prochain outil</div><div id="vote"></div></div>
-        <div class="erreurs"><div class="sous" style="margin-top:0">Dernières erreurs</div><div id="erreurs"></div></div>
-      </div>
-    </section>
-    <!-- consommation Claude par utilisateur -->
-    <section class="panneau claude">
-      <h2 class="titre">Claude <em>· consommation par utilisateur · selon la licence</em><span class="droite" id="claudeDroite"></span></h2>
-      <div class="claude-corps">
-        <div class="lic" id="claudeLic"></div>
-        <div>
-          <div class="cl-scroll"><table class="cl-table" id="claudeTable"></table></div>
-          <div class="legende"><span><i style="background:#6DD5DC"></i>Conversation</span><span><i style="background:#E8C27A"></i>Cowork</span><span><i style="background:#B79CFF"></i>Sessions Code</span><span>Messages : conversation et Cowork unifiés</span><span>Évolution : total des relevés hebdomadaires</span></div>
-          <details class="depot" id="depot"><summary>Déposer un relevé (le robot du lundi le fait seul)</summary>
-            <textarea id="depotTexte" placeholder='{"jour":"2026-12-21","periode":"30j","membres":[{"email":"…","nom":"…","licence":"Premium","conversation":141,"cowork":77,"code":0,"unifie":3786}]}'></textarea>
-            <button type="button" id="depotOk">ENREGISTRER LE RELEVÉ</button><span class="msg" id="depotMsg"></span>
-          </details>
-        </div>
-      </div>
-    </section>
-  </main>
+  <section class="bas">
+    <div class="panneau journal"><h2 class="titre">Journal<span class="droite" id="journalD"></span></h2><div class="corps" id="journal"></div><button class="deplier" id="journalPlus" hidden></button></div>
+    <div class="panneau"><h2 class="titre">Rythme<span class="droite">30 jours</span></h2><div class="carte" id="carte"></div></div>
+    <div class="panneau"><h2 class="titre">FIDAL Test<span class="droite" id="testD"></span></h2><div class="jauges" id="jauges"></div><div class="lignes-test" id="lignesTest"></div><div class="err1" id="err1"></div></div>
+    <div class="panneau"><h2 class="titre">Claude par utilisateur<span class="droite" id="claudeD"></span></h2><div class="engrenages" id="engrenages" role="button" tabindex="0" aria-label="Détail de la consommation Claude"></div></div>
+    <div class="panneau couts"><h2 class="titre">Appels payants<span class="droite" id="coutsD"></span></h2><div id="couts"></div></div>
+  </section>
 </div>
 
-<div class="voile" id="voile" hidden><div class="boite"><h1 id="voileT"></h1><p id="voileP"></p><a href="https://fidal-apps.vercel.app/" id="voileA">OUVRIR FIDAL APPS</a></div></div>
+<div class="fiche" id="fiche" hidden><div class="boite" role="dialog" aria-modal="true" aria-labelledby="ficheT"><button class="fermer" id="ficheX">Fermer</button><div id="ficheC"></div></div></div>
+<div class="voile" id="voile" hidden><div class="boite"><h1 id="voileT"></h1><p id="voileP"></p><a href="https://fidal-apps.vercel.app/" id="voileA">Ouvrir FIDAL Apps</a></div></div>
 
 <script>
 "use strict";
 const CARNET = "https://carnet-ivory.vercel.app/api/carnet";
 const CLE_SESSION = "lanceur-session";
 const DEMO = /[?&]demo\b/.test(location.search);
-const ACTUALISER_S = 60;
+const ACTUALISER_S = 60, TZ = "Europe/Paris";
 const NOMS = {apostille:"APOSTILLE", carto:"CARTO", coffee:"COFFEE", consult:"CONSULT", countdown:"COUNTDOWN", fusion:"FUSION", histo:"HISTO",
   marteau:"MARTEAU", morning:"MORNING", paint:"PAINT", partage:"PARTAGE", plume:"PLUME", redpar:"REDPAR", risques:"RISQUES", travaux:"TRAVAUX",
-  trente:"TRENTE", urba:"URBA", vitis:"VITIS", moneta:"MONETA", argos:"ARGOS", copro:"COPRO", nosco:"NOSCO", carnet:"CARNET", suivi:"SUIVI"};
+  trente:"TRENTE", urba:"URBA", vitis:"VITIS", moneta:"MONETA", argos:"ARGOS", copro:"COPRO", nosco:"NOSCO", carnet:"CARNET", suivi:"SUIVI", commente:"COMMENTE", prix:"PRIX"};
 const COULEURS = ["#6DD5DC","#E8C27A","#B79CFF","#7BE0A8","#FF9F87","#6FA8FF","#F08BD0","#F2B35B","#9BE8F0","#C7E36B","#FFC2A1","#8EC5FF"];
 const PERIODES = {j:"sur 24 heures", s:"cette semaine", m:"ce mois-ci", t:"depuis l'ouverture"};
+const AVANT = {j:"par rapport aux 24 heures d'avant", s:"par rapport à la semaine dernière, à jour égal", m:"par rapport au mois dernier, à jour égal"};
 const JOURS = ["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+const VISIBLES_GENS = 10, VISIBLES_JOURNAL = 5;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nomOutil = (id) => NOMS[id] || String(id || "").toUpperCase();
 const fmtN = (n) => new Intl.NumberFormat("fr-FR").format(n || 0);
-const fmtH = (d) => new Date(d).toLocaleTimeString("fr-FR", {timeZone:"Europe/Paris", hour:"2-digit", minute:"2-digit", second:"2-digit"});
-const fmtJ = (d) => new Date(d).toLocaleDateString("fr-FR", {timeZone:"Europe/Paris", day:"2-digit", month:"2-digit"});
-function fmtTemps(min){ min = Math.round(min || 0); if(min < 60) return min + '<small> min</small>'; const h = Math.floor(min / 60), m = min % 60; return h + '<small> h</small>' + (m ? ' ' + String(m).padStart(2, "0") : ""); }
-function depuis(d){ if(!d) return "—"; const s = (Date.now() - new Date(d).getTime()) / 1000; if(s < 60) return "à l'instant"; if(s < 3600) return "il y a " + Math.round(s/60) + " min"; if(s < 86400) return "il y a " + Math.round(s/3600) + " h"; return "le " + fmtJ(d); }
+const fmtH = (d) => new Date(d).toLocaleTimeString("fr-FR", {timeZone:TZ, hour:"2-digit", minute:"2-digit"});
+const fmtJ = (d) => new Date(d).toLocaleDateString("fr-FR", {timeZone:TZ, day:"2-digit", month:"2-digit"});
+const cleJour = (d) => new Date(d).toLocaleDateString("sv-SE", {timeZone:TZ});
+const jourPlus = (k, n) => { const d = new Date(k + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const dollars = (v) => new Intl.NumberFormat("fr-FR", {minimumFractionDigits:2, maximumFractionDigits:2}).format(v || 0) + " $";
+function duree(min, html){ min = Math.round(min || 0); const s = (t) => html ? "<small>" + t + "</small>" : t;
+  if(min < 60) return min + s(" min"); const h = Math.floor(min / 60), m = min % 60; return h + s(" h") + (m ? " " + String(m).padStart(2, "0") : ""); }
+function depuis(d){ if(!d) return "jamais"; const s = (Date.now() - new Date(d).getTime()) / 1000; if(s < 60) return "à l'instant"; if(s < 3600) return "il y a " + Math.round(s/60) + " min"; if(s < 86400) return "il y a " + Math.round(s/3600) + " h"; return "le " + fmtJ(d); }
 
-let periode = "s", D = null, couleurOutil = {}, vus = new Set(), premier = true, prochain = ACTUALISER_S, enErreur = false;
+let periode = "s", D = null, A = null, couleurOutil = {}, vus = new Set(), premier = true, prochain = ACTUALISER_S;
+let gensOuvert = false, outilsOuvert = false, journalOuvert = false;
 try{ const p = localStorage.getItem("tableau.periode"); if(PERIODES[p]) periode = p; }catch(e){}
 document.querySelectorAll("#periodes button").forEach((b) => {
   b.classList.toggle("actif", b.dataset.p === periode);
@@ -362,29 +299,23 @@ document.querySelectorAll("#periodes button").forEach((b) => {
 });
 
 /* ---------------- horloge ---------------- */
-let prenom = "";
 function horloge(){
-  const now = new Date(), o = {timeZone:"Europe/Paris"};
+  const now = new Date(), o = {timeZone:TZ};
   const h = now.toLocaleTimeString("fr-FR", Object.assign({hour:"2-digit", minute:"2-digit", second:"2-digit"}, o)).split(":");
   $("hm").textContent = h[0] + ":" + h[1]; $("sec").textContent = h[2];
-  $("date").textContent = now.toLocaleDateString("fr-FR", Object.assign({weekday:"long", day:"numeric", month:"long", year:"numeric"}, o));
-  const hh = Number(h[0]) + Number(h[1]) / 60;
-  $("salut").innerHTML = (hh >= 18 || hh < 5 ? "Bonsoir" : "Bonjour") + (prenom ? ", <b>" + esc(prenom) + "</b>" : "") + ".";
-  $("jourBarre").style.width = Math.max(0, Math.min(100, (hh - 8) / 11 * 100)) + "%";
+  $("date").textContent = now.toLocaleDateString("fr-FR", Object.assign({weekday:"long", day:"numeric", month:"long"}, o));
   prochain = Math.max(0, prochain - 1);
-  if(D) $("etat").innerHTML = "Données de <b>" + fmtH(D.maintenant) + "</b> · actualisation dans " + prochain + " s";
+  if(D) $("etat").innerHTML = "Données de <b>" + fmtH(D.maintenant) + "</b>, actualisées dans " + prochain + " s";
 }
 setInterval(horloge, 1000); horloge();
 
 /* ---------------- lecture de CARNET ---------------- */
 function session(){ try{ return JSON.parse(localStorage.getItem(CLE_SESSION) || "null"); }catch(e){ return null; } }
 function voile(t, p, lien){ $("voileT").textContent = t; $("voileP").textContent = p; $("voileA").hidden = !lien; $("voile").hidden = false; }
-async function lire(){
-  if(DEMO) return demoDonnees();
+async function appel(corps){
   const S = session();
   if(!S || !S.jeton){ voile("CONNEXION REQUISE", "Ouvrez d'abord FIDAL Apps sur ce poste et connectez-vous avec votre compte CARNET, puis revenez sur cette page.", true); throw new Error("sans session"); }
-  prenom = (S.personne && S.personne.prenom) || "";
-  const r = await fetch(CARNET, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({action:"u_tableau", jeton:S.jeton})});
+  const r = await fetch(CARNET, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(Object.assign({jeton:S.jeton}, corps))});
   const d = await r.json().catch(() => ({}));
   if(r.status === 401){ voile("CONNEXION EXPIRÉE", "Reconnectez-vous dans FIDAL Apps, puis rechargez cette page.", true); throw new Error("401"); }
   if(r.status === 403){ voile("ACCÈS RÉSERVÉ", d.erreur || "Ce tableau de bord est réservé à l'administrateur général.", false); throw new Error("403"); }
@@ -393,300 +324,421 @@ async function lire(){
 }
 async function actualiser(){
   try{
-    const d = await lire();
-    D = d; enErreur = false; prochain = ACTUALISER_S;
-    $("direct").className = "direct" + (DEMO ? " demo" : ""); $("direct").innerHTML = "<i></i>" + (DEMO ? "DÉMONSTRATION" : "EN DIRECT");
-    dessiner();
-    nouveautes();
+    const d = DEMO ? demoDonnees() : await appel({action:"u_tableau"});
+    if(d.version !== 2) throw new Error("CARNET n'est pas à jour (tableau v2 attendu)");
+    D = d; prochain = ACTUALISER_S;
+    $("direct").className = "direct" + (DEMO ? " demo" : ""); $("direct").innerHTML = "<i></i>" + (DEMO ? "Démonstration" : "En direct");
+    dessiner(); nouveautes();
   }catch(e){
-    enErreur = true;
-    if(!/sans session|401|403/.test(e.message)){ $("direct").className = "direct hors"; $("direct").innerHTML = "<i></i>HORS LIGNE"; $("etat").textContent = "CARNET ne répond pas (" + e.message + ") — nouvel essai dans 60 s"; }
+    if(!/sans session|401|403/.test(e.message)){ $("direct").className = "direct hors"; $("direct").innerHTML = "<i></i>Hors ligne"; $("etat").textContent = "CARNET ne répond pas (" + e.message + "). Nouvel essai dans 60 s."; }
     prochain = ACTUALISER_S;
   }
 }
 
-/* ---------------- dessin ---------------- */
-function dessiner(){
-  const T = D.total || {}, P = periode;
-  D.outils.forEach((o, i) => { if(!couleurOutil[o.id]) couleurOutil[o.id] = COULEURS[Object.keys(couleurOutil).length % COULEURS.length]; });
-  // chiffres
-  $("kOuv").textContent = fmtN(T[P]); $("kOuvL").textContent = "Ouvertures " + PERIODES[P];
-  $("kOuvS").textContent = "24 h : " + fmtN(T.j) + " · semaine : " + fmtN(T.s) + " · mois : " + fmtN(T.m);
-  $("kPers").textContent = fmtN(T["p" + P]); $("kPersS").textContent = PERIODES[P];
-  $("kTest").textContent = fmtN(D.testeurs_actifs);
-  const ouverts = D.outils.filter((o) => o[P] > 0).length;
-  $("kOutils").textContent = ouverts; $("kOutilsS").textContent = "sur " + D.outils.length + " · " + PERIODES[P];
-  $("kTemps").innerHTML = fmtTemps(D.test.temps_gagne_minutes);
-  $("regime").textContent = fmtN(T.j);
-  vitesseEngr = 0.25 + Math.min(1.75, (T.j || 0) / 20);
-  $("noyauDroite").textContent = "depuis le " + (D.depuis ? fmtJ(D.depuis) : "—");
-  $("sphereLeg").innerHTML = "<b>" + fmtN(T.t) + "</b> ouvertures au total<br><b>" + fmtN(T.pt) + "</b> personnes · <b>" + D.outils.length + "</b> outils";
-  voies(); journal(); carte(); gens(); essais(); claude(); bandeau();
-  requestAnimationFrame(placerFils);
+/* ---------------- calcul des périodes (tout se recalcule au changement de bouton) ---------------- */
+function bornes(P, now){
+  const auj = cleJour(now), lundi = jourPlus(auj, -((new Date(auj + "T12:00:00Z").getUTCDay() + 6) % 7)), premierM = auj.slice(0, 8) + "01";
+  if(P === "j"){ const h0 = Math.floor(now / 3600e3) * 3600e3; return {heures: true, de: h0 - 23 * 3600e3, a: h0, avDe: h0 - 47 * 3600e3, avA: h0 - 24 * 3600e3}; }
+  if(P === "s") return {de: lundi, a: auj, avDe: jourPlus(lundi, -7), avA: jourPlus(auj, -7)};
+  if(P === "m"){ const pm = jourPlus(premierM, -1).slice(0, 8) + "01", jour = Number(auj.slice(8)), dernierPm = jourPlus(premierM, -1);
+    let avA = pm.slice(0, 8) + String(jour).padStart(2, "0"); if(avA > dernierPm) avA = dernierPm; return {de: premierM, a: auj, avDe: pm, avA}; }
+  return {de: "0000-00-00", a: auj, avDe: null};
 }
-function serie(id){
-  const out = [], idx = {};
-  for(let i = 29; i >= 0; i--){ const d = new Date(Date.now() - i * 864e5); const k = d.toLocaleDateString("sv-SE", {timeZone:"Europe/Paris"}); idx[k] = out.length; out.push(0); }
-  for(const x of D.jours) if(x.outil === id && idx[x.jour] != null) out[idx[x.jour]] += x.n;
-  return out;
+function vide(){ return {n: 0, mn: 0, pers: new Set(), parO: new Map(), parP: new Map()}; }
+function ajouter(acc, x){
+  acc.n += x.n; acc.mn += x.mn; if(x.n || x.mn) acc.pers.add(x.p);
+  const o = acc.parO.get(x.o) || {n: 0, mn: 0, pers: new Set()}; o.n += x.n; o.mn += x.mn; if(x.n || x.mn) o.pers.add(x.p); acc.parO.set(x.o, o);
+  const p = acc.parP.get(x.p) || {n: 0, mn: 0, outils: new Map()}; p.n += x.n; p.mn += x.mn;
+  const po = p.outils.get(x.o) || {n: 0, mn: 0}; po.n += x.n; po.mn += x.mn; p.outils.set(x.o, po); acc.parP.set(x.p, p);
 }
-function courbe(vals, c){
-  const w = 200, h = 26, m = Math.max(1, ...vals), pas = w / (vals.length - 1);
-  const pts = vals.map((v, i) => [i * pas, h - 2 - (v / m) * (h - 5)]);
+function agreger(P){
+  const now = new Date(D.maintenant).getTime(), b = bornes(P, now), cur = vide(), prev = b.avDe ? vide() : null;
+  if(b.heures){
+    for(const x of D.heures){ const t = new Date(x.h).getTime();
+      if(t >= b.de && t <= b.a) ajouter(cur, x); else if(t >= b.avDe && t <= b.avA) ajouter(prev, x); }
+  } else {
+    for(const x of D.jours){
+      if(x.j >= b.de && x.j <= b.a) ajouter(cur, x); else if(prev && x.j >= b.avDe && x.j <= b.avA) ajouter(prev, x); }
+  }
+  return {P, b, cur, prev, now};
+}
+// séries de la mini-courbe : 24 heures → par heure ; semaine → 7 jours ; mois → jours du mois ; depuis l'ouverture → par jour (par semaine au-delà de 90 jours)
+function seriesPour(Ag, filtre){
+  const {P, b, now} = Ag;
+  if(P === "j"){ const out = new Array(24).fill(0); for(const x of D.heures){ if(!filtre(x)) continue; const k = Math.round((new Date(x.h).getTime() - b.de) / 3600e3); if(k >= 0 && k < 24) out[k] += x.n + x.mn / 10; } return out; }
+  let de = b.de, a = b.a;
+  if(P === "t") de = D.depuis ? cleJour(D.depuis) : a;
+  const cles = []; for(let k = de; k <= a && cles.length < 800; k = jourPlus(k, 1)) cles.push(k);
+  const idx = new Map(cles.map((k, i) => [k, i])), out = new Array(cles.length).fill(0);
+  for(const x of D.jours){ if(!filtre(x)) continue; const i = idx.get(x.j); if(i != null) out[i] += x.n + x.mn / 10; }
+  if(out.length > 90){ const s = []; for(let i = 0; i < out.length; i += 7) s.push(out.slice(i, i + 7).reduce((u, v) => u + v, 0)); return s; }
+  return out.length > 1 ? out : [0].concat(out);
+}
+function ecart(cur, prev){
+  if(prev == null) return "";
+  if(!prev && !cur) return '<span class="ecart egal">=</span>';
+  if(!prev) return '<span class="ecart hausse" title="Rien sur la période précédente">▲ nouveau</span>';
+  const pc = Math.round((cur - prev) / prev * 100);
+  if(pc === 0) return '<span class="ecart egal">= 0 %</span>';
+  return '<span class="ecart ' + (pc > 0 ? "hausse" : "baisse") + '">' + (pc > 0 ? "▲ +" : "▼ ") + fmtN(pc) + ' %</span>';
+}
+function courbe(vals, c, cls){
+  const w = 200, h = 40, m = Math.max(1e-9, ...vals), pas = w / Math.max(1, vals.length - 1);
+  const pts = vals.map((v, i) => [i * pas, h - 3 - (m ? v / m : 0) * (h - 7)]);
   const ligne = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
-  const gid = "g" + c.replace("#", "");
-  return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c + '" stop-opacity=".45"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></linearGradient></defs>'
+  const gid = "g" + Math.random().toString(36).slice(2, 8);
+  return '<svg class="' + (cls || "mini") + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c + '" stop-opacity=".45"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></linearGradient></defs>'
     + '<path d="' + ligne + ' L' + w + ' ' + h + ' L0 ' + h + ' Z" fill="url(#' + gid + ')"/><path d="' + ligne + '" fill="none" stroke="' + c + '" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>';
 }
-const MAX_VOIES = 10;
-let voiesAffichees = [];
-function voies(){
-  const P = periode, L = D.outils.slice().sort((a, b) => (b[P] - a[P]) || (b.t - a.t));
-  voiesAffichees = L.slice(0, MAX_VOIES);
-  if(!L.length){ $("voies").innerHTML = '<div class="vide">Aucune ouverture notée pour l\'instant.<br>Le journal se remplit dès qu\'une personne connectée ouvre un outil depuis FIDAL Apps, FIDAL Test ou PHARE.</div>'; return; }
-  $("voies").innerHTML = voiesAffichees.map((o) => {
-    const c = couleurOutil[o.id], b = o.niveau === "maitre" ? '<span class="badge maitre">MAÎTRE</span>' : o.niveau === "test" ? '<span class="badge test">TEST</span>' : '<span class="badge apps">APPS</span>';
-    const e = o.erreurs ? '<span class="badge err">' + o.erreurs + ' ERR.</span>' : "";
-    return '<div class="voie" data-o="' + esc(o.id) + '" style="--c:' + c + '"><div class="gauche"><span class="nom">' + esc(nomOutil(o.id)) + '</span>' + b + e
-      + '<div class="meta">' + o.personnes + ' pers. · dernière ' + depuis(o.dernier) + '</div></div>' + courbe(serie(o.id), c) + '<div class="n">' + fmtN(o[P]) + '</div></div>';
-  }).join("") + (L.length > MAX_VOIES ? '<div class="reste">+ ' + (L.length - MAX_VOIES) + ' autres outils : ' + L.slice(MAX_VOIES).map((o) => nomOutil(o.id) + " " + o[P]).join(" · ") + '</div>' : "");
+const personne = (id) => (D.personnes || []).find((p) => p.id === id) || {id, qui: "?", nom: "?"};
+function tousOutils(){ const s = new Set(); for(const x of D.jours) s.add(x.o); for(const k of Object.keys(D.outils_test || {})) s.add(k); return [...s]; }
+function dernierOutil(){ const m = {}; for(const x of D.jours) if((x.n || x.mn) && (!m[x.o] || x.j > m[x.o])) m[x.o] = x.j; return m; }
+
+/* ---------------- dessin ---------------- */
+function dessiner(){
+  tousOutils().sort().forEach((o) => { if(!couleurOutil[o]) couleurOutil[o] = COULEURS[Object.keys(couleurOutil).length % COULEURS.length]; });
+  A = agreger(periode);
+  const P = periode, C = A.cur, V = A.prev;
+  const nbO = [...C.parO.values()].filter((o) => o.n || o.mn).length, nbOv = V ? [...V.parO.values()].filter((o) => o.n || o.mn).length : null;
+  $("kOuv").innerHTML = fmtN(C.n) + ecart(C.n, V && V.n); $("kOuvL").textContent = "Ouvertures " + PERIODES[P];
+  $("kTemps").innerHTML = duree(C.mn, true) + ecart(C.mn, V && V.mn); $("kTempsL").textContent = "Temps d'utilisation mesuré " + PERIODES[P];
+  $("kPers").innerHTML = fmtN(C.pers.size) + ecart(C.pers.size, V && V.pers.size); $("kPersL").textContent = "Personnes " + PERIODES[P];
+  $("kOutils").innerHTML = nbO + ' <small>sur ' + tousOutils().length + '</small>' + ecart(nbO, nbOv); $("kOutilsL").textContent = "Outils utilisés " + PERIODES[P];
+  document.querySelectorAll(".haut .chiffre").forEach((x) => x.title = V ? "Écart " + AVANT[P] : "");
+  alertes(); podiums(); gens(); outils(); globeLegende(); journal(); carte(); essais(); claude(); couts(); bandeau();
+  requestAnimationFrame(placer);
+}
+function alertes(){
+  const L = [], now = new Date(D.maintenant).getTime(), il7 = cleJour(now - 7 * 864e5), der = dernierOutil();
+  // erreurs signalées par les outils (7 jours) : en rouge
+  for(const e of (D.test.erreurs || [])) if(e.sept) L.push({cls: "rouge", html: "<b>" + esc(nomOutil(e.outil)) + "</b> " + e.sept + " erreur" + (e.sept > 1 ? "s" : "") + " signalée" + (e.sept > 1 ? "s" : "") + " sur 7 jours", o: e.outil});
+  // outils en sommeil : ouverts un jour, plus depuis une semaine
+  for(const [o, j] of Object.entries(der)) if(j < il7){ const n = Math.round((new Date(cleJour(now) + "T12:00:00Z") - new Date(j + "T12:00:00Z")) / 864e5);
+    L.push({cls: "ambre", html: "<b>" + esc(nomOutil(o)) + "</b> non ouvert depuis " + n + " jours", o}); }
+  // testeurs inactifs depuis une semaine
+  const inactifs = (D.personnes || []).filter((p) => p.testeur && p.actif && (!p.dernier || now - new Date(p.dernier).getTime() > 7 * 864e5));
+  if(inactifs.length === 1) L.push({cls: "ambre", html: "<b>" + esc(inactifs[0].nom) + "</b>, testeur, sans utilisation depuis 7 jours", p: inactifs[0].id});
+  else if(inactifs.length > 1) L.push({cls: "ambre", html: "<b>" + inactifs.length + " testeurs</b> sans utilisation depuis 7 jours : " + inactifs.map((p) => esc(p.nom)).join(", "), p: inactifs[0].id});
+  $("alertes").innerHTML = L.length ? L.map((a, i) => '<button class="alerte ' + a.cls + '" data-i="' + i + '">' + (a.cls === "rouge" ? "⚠" : "●") + " " + a.html + '</button>').join("")
+    : '<span class="alerte calme">✓ Aucune alerte : pas d\'erreur signalée, aucun outil en sommeil, aucun testeur inactif.</span>';
+  $("alertes").querySelectorAll("[data-i]").forEach((b) => b.onclick = () => { const a = L[b.dataset.i]; a.o ? ficheOutil(a.o) : ficheGens(a.p); });
+}
+function podiums(){
+  const C = A.cur;
+  const to = [...C.parO.entries()].filter(([, v]) => v.n || v.mn).sort((a, b) => (b[1].n - a[1].n) || (b[1].mn - a[1].mn)).slice(0, 3);
+  const tt = [...C.parP.entries()].filter(([id, v]) => personne(id).testeur && (v.n || v.mn)).sort((a, b) => (b[1].mn - a[1].mn) || (b[1].n - a[1].n)).slice(0, 3);
+  const marche = (i, nm, vv, attr) => '<button class="marche" ' + attr + '><span class="rang r' + (i + 1) + '">' + (i + 1) + (i ? "e" : "er") + '</span><span class="nm">' + nm + '</span><span class="vv">' + vv + '</span></button>';
+  const videM = (n) => Array.from({length: 3 - n}, () => '<div class="marche vide"><span class="vv">—</span></div>').join("");
+  $("podOL").textContent = PERIODES[periode];
+  $("podO").innerHTML = to.map(([o, v], i) => marche(i, esc(nomOutil(o)), fmtN(v.n) + " ouvertures", 'data-o="' + esc(o) + '" title="' + esc(nomOutil(o)) + ' : ' + fmtN(v.n) + ' ouvertures, ' + duree(v.mn) + '"')).join("") + videM(to.length);
+  $("podT").innerHTML = tt.map(([id, v], i) => marche(i, esc(personne(id).nom), duree(v.mn), 'data-p="' + id + '" title="' + esc(personne(id).nom) + ' : ' + duree(v.mn) + ', ' + fmtN(v.n) + ' ouvertures"')).join("") + videM(tt.length);
+  document.querySelectorAll(".haut [data-o]").forEach((b) => b.onclick = () => ficheOutil(b.dataset.o));
+  document.querySelectorAll(".haut [data-p]").forEach((b) => b.onclick = () => ficheGens(Number(b.dataset.p)));
+}
+function gens(){
+  const C = A.cur, L = [...C.parP.entries()].filter(([, v]) => v.n || v.mn).sort((a, b) => (b[1].n - a[1].n) || (b[1].mn - a[1].mn));
+  const tot = Math.max(1, C.n);
+  $("gensD").textContent = L.length + " " + PERIODES[periode];
+  const vis = gensOuvert ? L : L.slice(0, VISIBLES_GENS);
+  $("gens").classList.toggle("ouverte", gensOuvert);
+  $("gens").innerHTML = L.length ? vis.map(([id, v]) => { const p = personne(id), part = v.n / tot * 100;
+      return '<button class="ligne-p' + (p.testeur ? " testeur" : "") + '" data-p="' + id + '" title="' + esc(p.nom) + (p.testeur ? " (testeur)" : "") + '"><span class="pastille">' + esc(p.qui) + '</span><span class="nm">' + esc(p.nom) + '</span>'
+        + '<span class="part" title="' + Math.round(part) + ' % des ouvertures"><i style="width:' + part.toFixed(1) + '%"></i></span><span class="num">' + fmtN(v.n) + '</span><span class="num doux">' + duree(v.mn) + '</span></button>'; }).join("")
+    + (L.length > VISIBLES_GENS ? '<button class="deplier" id="gensPlus">' + (gensOuvert ? "Replier" : "Voir les " + (L.length - VISIBLES_GENS) + " autres") + '</button>' : "")
+    : '<div class="vide">Personne ' + PERIODES[periode] + '.</div>';
+  $("gens").querySelectorAll("[data-p]").forEach((b) => b.onclick = () => ficheGens(Number(b.dataset.p)));
+  const plus = $("gensPlus"); if(plus) plus.onclick = () => { gensOuvert = !gensOuvert; gens(); requestAnimationFrame(placer); };
+}
+function outils(){
+  const C = A.cur, V = A.prev, tous = tousOutils();
+  const val = (o) => C.parO.get(o) || {n: 0, mn: 0, pers: new Set()};
+  const actifs = tous.filter((o) => val(o).n || val(o).mn).sort((a, b) => (val(b).n - val(a).n) || (val(b).mn - val(a).mn));
+  const dormants = tous.filter((o) => !(val(o).n || val(o).mn)).sort();
+  const errs = Object.fromEntries((D.test.erreurs || []).map((e) => [e.outil, e.sept]));
+  $("outilsD").textContent = actifs.length + " actifs " + PERIODES[periode];
+  const ligne = (o) => { const v = val(o), c = couleurOutil[o], niv = (D.outils_test || {})[o], vp = V ? (V.parO.get(o) || {n: 0}).n : null;
+    return '<button class="ligne-o" data-o="' + esc(o) + '" style="--c:' + c + '"><span class="point"></span><span class="nm">' + esc(nomOutil(o))
+      + (niv ? '<span class="marque-t' + (niv === "maitre" ? " maitre" : "") + '">' + (niv === "maitre" ? "MAÎTRE" : "TEST") + '</span>' : "")
+      + (errs[o] ? '<span class="marque-t err">' + errs[o] + ' err.</span>' : "") + '</span>'
+      + courbe(seriesPour(A, (x) => x.o === o), c) + '<span class="num">' + fmtN(v.n) + '</span><span class="num doux">' + duree(v.mn) + '</span><span class="num">' + (V ? ecart(v.n, vp) : "") + '</span></button>'; };
+  $("outils").classList.toggle("ouverte", outilsOuvert);
+  $("outils").innerHTML = (actifs.length ? actifs.map(ligne).join("") : '<div class="vide">Aucun outil utilisé ' + PERIODES[periode] + '.</div>')
+    + (dormants.length ? (outilsOuvert ? dormants.map(ligne).join("") : "") + '<button class="deplier" id="outilsPlus">' + (outilsOuvert ? "Replier les outils sans activité" : dormants.length + " outil" + (dormants.length > 1 ? "s" : "") + " sans activité " + PERIODES[periode]) + '</button>' : "");
+  $("outils").querySelectorAll("[data-o]").forEach((b) => b.onclick = () => ficheOutil(b.dataset.o));
+  const plus = $("outilsPlus"); if(plus) plus.onclick = () => { outilsOuvert = !outilsOuvert; outils(); requestAnimationFrame(placer); };
+}
+function globeLegende(){
+  const H = D.derniere_heure || {}, act = (H.n || 0) + (H.mn || 0) / 5, hab = (H.habitude_n || 0) + (H.habitude_mn || 0) / 5;
+  facteur = act === 0 && hab === 0 ? 1 : Math.max(.3, Math.min(4, act / Math.max(.2, hab)));
+  const fr = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
+  $("globeLeg").innerHTML = "Dernière heure : <b>" + fmtN(H.n) + "</b> ouverture" + (H.n > 1 ? "s" : "") + ", <b>" + duree(H.mn) + "</b> d'utilisation<br>"
+    + "Habitude à cette heure (28 jours) : " + fr(H.habitude_n || 0) + " ouv., " + duree(H.habitude_mn || 0)
+    + '<br><span class="rythme">Le globe tourne à ×' + fr(facteur) + (facteur > 1.15 ? ", plus vite que d'habitude" : facteur < .85 ? ", plus calme que d'habitude" : ", au rythme habituel") + '</span>';
+  $("globeD").textContent = D.depuis ? "depuis le " + fmtJ(D.depuis) : "";
 }
 function ligneJournal(x){
-  const c = couleurOutil[x.outil] || "#6DD5DC";
-  if(x.genre === "erreur") return '<div class="ligne err"><span class="h">[' + fmtH(x.le) + ']</span> ⚠ ' + esc(x.qui) + ' · erreur ' + esc(nomOutil(x.outil)) + ' « ' + esc(x.message || "") + ' »</div>';
-  if(x.genre === "retour") return '<div class="ligne avis"><span class="h">[' + fmtH(x.le) + ']</span> ✎ <span class="q">' + esc(x.qui) + '</span> envoie un avis sur ' + esc(nomOutil(x.outil)) + '</div>';
-  return '<div class="ligne" style="--c:' + c + '"><span class="h">[' + fmtJ(x.le) + ' ' + fmtH(x.le) + ']</span> <span class="q">' + esc(x.qui.padEnd(4, " ")) + '</span> ouvre <span class="o">' + esc(nomOutil(x.outil)) + '</span> <span class="h">· ' + esc(x.source === "test" ? "FIDAL Test" : x.source === "phare" ? "PHARE" : "FIDAL Apps") + '</span></div>';
+  const c = couleurOutil[x.outil] || "#6DD5DC", h = '<span class="h">' + fmtJ(x.le) + " " + fmtH(x.le) + '</span>';
+  if(x.genre === "erreur") return '<div class="ln err">' + h + '<span class="t">⚠ <span class="q">' + esc(x.nom) + '</span> : erreur dans ' + esc(nomOutil(x.outil)) + ' « ' + esc(x.message || "") + ' »</span></div>';
+  if(x.genre === "retour") return '<div class="ln avis">' + h + '<span class="t">✎ <span class="q">' + esc(x.nom) + '</span> envoie un avis sur ' + esc(nomOutil(x.outil)) + '</span></div>';
+  return '<div class="ln" style="--c:' + c + '">' + h + '<span class="t"><span class="q">' + esc(x.nom) + '</span> ouvre <span class="o">' + esc(nomOutil(x.outil)) + '</span></span></div>';
 }
+const cleFlux = (x) => x.le + "|" + x.outil + "|" + x.p + "|" + x.genre;
 function journal(){
-  const L = D.flux.slice(0, 40).reverse();
-  $("terminal").innerHTML = L.length ? L.map((x) => { const h = ligneJournal(x); return vus.has(cleFlux(x)) || premier ? h : h.replace('class="ligne', 'class="ligne neuve'); }).join("") : '<div class="ligne">— aucun mouvement noté —</div>';
-  const t = $("terminal"); t.scrollTop = t.scrollHeight;
-  $("journalDroite").textContent = D.flux.length + " derniers";
+  const L = D.flux || [], vis = journalOuvert ? L : L.slice(0, VISIBLES_JOURNAL);
+  $("journal").classList.toggle("ouvert", journalOuvert);
+  $("journal").innerHTML = vis.length ? vis.map((x) => { const h = ligneJournal(x); return vus.has(cleFlux(x)) || premier ? h : h.replace('class="ln', 'class="ln neuve'); }).join("") : '<div class="vide">Aucun mouvement noté.</div>';
+  $("journalD").textContent = "le plus récent en haut";
+  const b = $("journalPlus"); b.hidden = L.length <= VISIBLES_JOURNAL;
+  b.textContent = journalOuvert ? "Replier" : "Voir les " + (L.length - VISIBLES_JOURNAL) + " précédents";
+  b.onclick = () => { journalOuvert = !journalOuvert; journal(); };
 }
 function carte(){
   const m = {}; let max = 1;
-  for(const x of D.heures){ m[x.d + "-" + x.h] = x.n; max = Math.max(max, x.n); }
-  let h = '<div></div>' + Array.from({length:24}, (_, i) => '<div class="hh">' + (i % 3 === 0 ? i : "") + '</div>').join("");
+  for(const x of D.rythme || []){ m[x.d + "-" + x.h] = x.n; max = Math.max(max, x.n); }
+  let h = '<div></div>' + Array.from({length:24}, (_, i) => '<div class="hh">' + (i % 6 === 0 ? i : "") + '</div>').join("");
   for(let d = 1; d <= 7; d++){
-    h += '<div class="j">' + JOURS[d - 1] + '</div>';
-    for(let k = 0; k < 24; k++){ const n = m[d + "-" + k] || 0, a = n ? 0.15 + 0.85 * (n / max) : 0;
-      h += '<div class="c" title="' + JOURS[d - 1] + ' ' + k + ' h : ' + n + ' ouverture' + (n > 1 ? "s" : "") + '" style="' + (n ? 'background:rgba(109,213,220,' + a.toFixed(2) + ');box-shadow:0 0 ' + Math.round(8 * a) + 'px rgba(109,213,220,' + (a * .6).toFixed(2) + ')' : "") + '"></div>'; }
+    h += '<div>' + JOURS[d - 1] + '</div>';
+    for(let k = 0; k < 24; k++){ const n = m[d + "-" + k] || 0, a = n ? .15 + .85 * (n / max) : 0;
+      h += '<div class="c" title="' + JOURS[d - 1] + ' ' + k + ' h : ' + n + ' ouverture' + (n > 1 ? "s" : "") + '" style="' + (n ? 'background:rgba(109,213,220,' + a.toFixed(2) + ')' : "") + '"></div>'; }
   }
   $("carte").innerHTML = h;
 }
-function gens(){
-  const P = periode, L = D.personnes.filter((g) => g[P] > 0).sort((a, b) => b[P] - a[P]).slice(0, 10), m = Math.max(1, ...L.map((g) => g[P]));
-  $("gensTitre").textContent = "Personnes · " + PERIODES[P];
-  $("gens").innerHTML = L.length ? L.map((g) => '<div class="g" title="' + esc(g.nom) + ' · ' + g.outils.map(nomOutil).join(", ") + ' · dernière ' + depuis(g.dernier) + '"><span class="q">' + esc(g.qui) + '</span><span class="b"><i style="width:' + (g[P] / m * 100).toFixed(1) + '%"></i></span><span class="n">' + g[P] + '</span></div>').join("")
-    : '<div class="vide" style="padding:6px 0">Personne ' + PERIODES[P] + '.</div>';
-}
 function jauge(v, lib){
-  const r = 34, c = Math.PI * r, f = v == null ? 0 : v / 5, col = v == null ? "#4F7385" : v >= 4 ? "#7BE0A8" : v >= 3 ? "#E8C27A" : "#FF7A7A";
+  const r = 34, c = Math.PI * r, f = v == null ? 0 : v / 5, col = v == null ? "#5A8092" : v >= 4 ? "#7BE0A8" : v >= 3 ? "#E8C27A" : "#FF7A7A";
   return '<div class="jauge"><svg viewBox="0 0 92 56"><path d="M12 48 A34 34 0 0 1 80 48" fill="none" stroke="rgba(109,213,220,.12)" stroke-width="7" stroke-linecap="round"/>'
-    + '<path d="M12 48 A34 34 0 0 1 80 48" fill="none" stroke="' + col + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '" style="filter:drop-shadow(0 0 4px ' + col + ')"/>'
-    + '<text x="46" y="46" text-anchor="middle" font-family="Orbitron" font-weight="700" font-size="16" fill="#DCEEF2">' + (v == null ? "—" : String(v).replace(".", ",")) + '</text></svg><div class="l">' + esc(lib) + '</div></div>';
+    + '<path d="M12 48 A34 34 0 0 1 80 48" fill="none" stroke="' + col + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '"/>'
+    + '<text x="46" y="46" text-anchor="middle" font-family="Exo 2,system-ui" font-weight="800" font-size="17" fill="#DCEEF2">' + (v == null ? "—" : String(v).replace(".", ",")) + '</text></svg><div class="l">' + esc(lib) + '</div></div>';
 }
 function essais(){
-  const E = D.test;
-  $("jauges").innerHTML = Object.values(E.notes).map((n) => jauge(n.moyenne, n.libelle)).join("");
-  $("eRet").textContent = fmtN(E.retours); $("eNon").textContent = fmtN(E.non_traites); $("eNon").style.color = E.non_traites ? "var(--ambre)" : "";
-  const e7 = E.erreurs.reduce((a, x) => a + x.sept, 0);
-  $("eErr").textContent = fmtN(e7); $("eErr").style.color = e7 ? "var(--ambre)" : "var(--vert)";
-  $("eErrS").textContent = E.erreurs.filter((x) => x.sept).map((x) => nomOutil(x.outil) + " " + x.sept).join(" · ") || "aucune";
-  const tv = E.vote.reduce((a, x) => a + x.voix, 0), mv = Math.max(1, ...E.vote.map((x) => x.voix));
-  $("vote").innerHTML = E.vote.length ? E.vote.map((x) => '<div class="r"><div class="t"><span>' + esc(x.nom) + '</span><span>' + x.voix + ' voix</span></div><div class="b"><i style="width:' + (x.voix / mv * 100).toFixed(0) + '%"></i></div></div>').join("") + '<div class="chiffre" style="border:0;padding:0;background:none"><div class="s">' + tv + ' votant' + (tv > 1 ? "s" : "") + '</div></div>' : '<div class="vide">Pas de vote ouvert.</div>';
-  $("erreurs").innerHTML = E.dernieres_erreurs.length ? E.dernieres_erreurs.slice(0, 5).map((x) => '<div class="e"><b>' + esc(nomOutil(x.outil)) + '</b> · ' + esc(x.qui) + ' · ' + depuis(x.le) + '<span class="m">' + esc(x.message || "") + '</span></div>').join("") : '<div class="rien">✓ Aucune erreur notée.</div>';
-  $("essaisDroite").textContent = Object.keys(E.outils).length + " outils à l'essai";
+  const E = D.test, e7 = (E.erreurs || []).reduce((a, x) => a + x.sept, 0);
+  $("testD").textContent = Object.keys(E.outils || {}).length + " outils à l'essai";
+  $("jauges").innerHTML = Object.values(E.notes || {}).map((n) => jauge(n.moyenne, n.libelle)).join("");
+  $("lignesTest").innerHTML = '<div class="chiffre"><div class="v">' + fmtN(E.retours) + '</div><div class="l">avis reçus</div></div>'
+    + '<div class="chiffre"><div class="v" style="color:' + (E.non_traites ? "var(--ambre)" : "") + '">' + fmtN(E.non_traites) + '</div><div class="l">à traiter</div></div>'
+    + '<div class="chiffre"><div class="v" style="color:' + (e7 ? "var(--rouge)" : "var(--vert)") + '">' + fmtN(e7) + '</div><div class="l">erreurs, 7 jours</div></div>';
+  const d = (E.dernieres_erreurs || [])[0];
+  $("err1").innerHTML = d ? "Dernière erreur : <b>" + esc(nomOutil(d.outil)) + "</b>, " + esc(d.nom) + ", " + depuis(d.le) + " : " + esc(d.message || "") : "✓ Aucune erreur notée.";
 }
-/* ---- consommation Claude par utilisateur (relevé hebdomadaire de l'Analytique de claude.ai, formule Team) ---- */
-const LIC = {premium:"PREMIUM", standard:"STANDARD"};
+/* ---- Claude : un engrenage par utilisateur ; taille selon la licence, vitesse selon sa consommation ---- */
+const totC = (m) => (m.conversation || 0) + (m.cowork || 0) + (m.code || 0);
+let roues = [];
+function roue(dents, rExt, rInt){ let d = ""; const n = dents * 2; for(let i = 0; i < n; i++){ const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, r = i % 2 ? rInt : rExt;
+  const pa = [Math.cos(a0 + .06) * r, Math.sin(a0 + .06) * r], pb = [Math.cos(a1 - .06) * r, Math.sin(a1 - .06) * r]; d += (i ? "L" : "M") + pa[0].toFixed(2) + " " + pa[1].toFixed(2) + "L" + pb[0].toFixed(2) + " " + pb[1].toFixed(2); } return d + "Z"; }
 function claude(){
-  const C = D.claude || {membres: []}, M = C.membres || [];
-  $("claudeDroite").textContent = C.dernier ? "relevé du " + new Date(C.dernier + "T12:00:00").toLocaleDateString("fr-FR", {day:"2-digit", month:"2-digit", year:"numeric"}) + " · activité sur " + (C.periode || "30j").replace("j", " jours") : "aucun relevé";
-  if(!M.length){
-    $("claudeLic").innerHTML = '<div class="vide">Aucun relevé pour l\'instant.<br>Le robot du lundi lit l\'Analytique de claude.ai et dépose ici la consommation de chacun, avec sa licence.</div>';
-    $("claudeTable").innerHTML = ""; return;
-  }
-  const tot = (m) => (m.conversation || 0) + (m.cowork || 0) + (m.code || 0);
-  const parLic = {premium: [], standard: [], autre: []};
-  M.forEach((m) => (parLic[m.licence] || parLic.autre).push(m));
-  const bloc = (k, lib, cls) => { const L = parLic[k]; if(!L.length) return ""; const act = L.filter((m) => tot(m) > 0 || (m.unifie || 0) > 0).length, t = L.reduce((a, m) => a + tot(m), 0);
-    return '<div class="chiffre"><div class="v">' + L.length + ' <small>siège' + (L.length > 1 ? "s" : "") + '</small></div><div class="l"><span class="badge ' + cls + '" style="margin:0">' + lib + '</span></div>'
-      + '<div class="s">' + act + ' actif' + (act > 1 ? "s" : "") + ' · ' + fmtN(t) + ' activités · ' + (L.length ? fmtN(Math.round(t / L.length)) : 0) + ' par siège</div></div>'; };
-  const inactifs = M.filter((m) => tot(m) === 0 && !(m.unifie > 0));
-  $("claudeLic").innerHTML = bloc("premium", "PREMIUM", "premium") + bloc("standard", "STANDARD", "standard") + bloc("autre", "SANS LICENCE LUE", "sans")
-    + '<div class="chiffre"><div class="v" style="color:' + (inactifs.length ? "var(--ambre)" : "var(--vert)") + '">' + inactifs.length + '</div><div class="l">Licences sans activité</div><div class="s">' + (inactifs.map((m) => esc(m.qui)).join(" · ") || "toutes utilisées") + '</div></div>';
-  const L = M.slice().sort((a, b) => (tot(b) - tot(a)) || ((b.unifie || 0) - (a.unifie || 0))), mx = Math.max(1, ...L.map(tot));
-  const f = (v) => v == null ? '<span style="color:var(--tres-doux)">—</span>' : fmtN(v);
-  $("claudeTable").innerHTML = '<thead><tr><th>Utilisateur</th><th>Licence</th><th>Conversation</th><th>Cowork</th><th>Code</th><th>Messages</th><th>Répartition</th><th>Évolution</th></tr></thead><tbody>'
-    + L.map((m) => { const t = tot(m), w = (v) => ((v || 0) / mx * 100).toFixed(1) + "%";
-      const ser = (m.serie || []).map((v) => v == null ? 0 : v);
-      return '<tr class="' + (t === 0 && !(m.unifie > 0) ? "inactif" : "") + '"><td><span class="nm">' + esc(m.nom) + '</span><span class="em">' + esc(m.email) + (m.carnet ? "" : " · hors CARNET") + '</span></td>'
-        + '<td>' + (m.licence ? '<span class="badge ' + m.licence + '" style="margin:0">' + LIC[m.licence] + '</span>' : '<span class="badge sans" style="margin:0">?</span>') + '</td>'
-        + '<td>' + f(m.conversation) + '</td><td>' + f(m.cowork) + '</td><td>' + f(m.code) + '</td><td>' + f(m.unifie) + '</td>'
-        + '<td class="barre"><div class="b"><i style="width:' + w(m.conversation) + ';background:#6DD5DC"></i><i style="width:' + w(m.cowork) + ';background:#E8C27A"></i><i style="width:' + w(m.code) + ';background:#B79CFF"></i></div></td>'
-        + '<td>' + (ser.length > 1 ? courbe(ser, m.licence === "premium" ? "#E8C27A" : "#6DD5DC") : '<span style="color:var(--tres-doux)">1 relevé</span>') + '</td></tr>'; }).join("") + '</tbody>';
+  const C = D.claude || {membres: []}, M = (C.membres || []).slice().sort((a, b) => totC(b) - totC(a) || (b.unifie || 0) - (a.unifie || 0));
+  $("claudeD").textContent = C.dernier ? "au " + new Date(C.dernier + "T12:00:00").toLocaleDateString("fr-FR", {day:"2-digit", month:"2-digit"}) : "aucun relevé";
+  const mx = Math.max(1, ...M.map(totC));
+  roues = [];
+  $("engrenages").innerHTML = M.length ? M.map((m, i) => { const t = totC(m), actif = t > 0 || (m.unifie || 0) > 0, prem = m.licence === "premium", r = prem ? 24 : 19;
+      const c = !actif ? "#5A8092" : prem ? "#E8C27A" : "#6DD5DC";
+      roues.push({i, v: actif ? .25 + 2.2 * (t / mx) : 0, sens: i % 2 ? -1 : 1});
+      return '<div class="eng' + (actif ? "" : " inactif") + '" title="' + esc(m.nom) + ' : ' + fmtN(t) + ' activités (' + (prem ? "Premium" : m.licence === "standard" ? "Standard" : "licence inconnue") + ')"><svg viewBox="-27 -27 54 54"><g id="cl' + i + '">'
+        + '<path d="' + roue(prem ? 12 : 9, r, r - 4) + '" fill="none" stroke="' + c + '" stroke-width="1.6"/><circle r="' + (r * .5) + '" fill="none" stroke="' + c + '" stroke-opacity=".45"/><circle r="2.5" fill="' + c + '"/>'
+        + [0, 1, 2].map((k) => { const a = k / 3 * Math.PI * 2; return '<line x1="0" y1="0" x2="' + (Math.cos(a) * r * .5).toFixed(1) + '" y2="' + (Math.sin(a) * r * .5).toFixed(1) + '" stroke="' + c + '" stroke-opacity=".45"/>'; }).join("")
+        + '</g></svg>' + esc(m.qui) + '</div>'; }).join("")
+    : '<div class="vide">Aucun relevé. Le robot des jours ouvrés lit l\'Analytique de claude.ai chaque matin.</div>';
+  $("engrenages").onclick = ficheClaude; $("engrenages").onkeydown = (e) => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); ficheClaude(); } };
 }
-$("depotOk").onclick = async () => {
-  const msg = $("depotMsg"); let releve;
-  try{ releve = JSON.parse($("depotTexte").value); }catch(e){ msg.textContent = "Texte illisible : il faut le relevé au format attendu."; return; }
-  if(DEMO){ msg.textContent = "Démonstration : rien n'est enregistré."; return; }
-  const S = session(); if(!S || !S.jeton){ msg.textContent = "Connexion requise."; return; }
-  msg.textContent = "Enregistrement…";
-  try{
-    const r = await fetch(CARNET, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({action:"u_claude_import", jeton:S.jeton, releve})});
-    const d = await r.json().catch(() => ({}));
-    if(!r.ok) throw new Error(d.erreur || ("Erreur " + r.status));
-    msg.textContent = "RELEVÉ ENREGISTRÉ : " + d.enregistres + " membres (" + d.reconnus + " reconnus dans CARNET)" + (d.ecartes && d.ecartes.length ? " · écartés : " + d.ecartes.join(", ") : "") + ".";
-    $("depotTexte").value = ""; prochain = 0; actualiser();
-  }catch(e){ msg.textContent = "Échec : " + e.message; }
-};
-
+let rotC = 0;
+(function tournerC(){ rotC += 1; for(const w of roues){ const g = document.getElementById("cl" + w.i); if(g) g.setAttribute("transform", "rotate(" + (rotC * w.v * w.sens).toFixed(1) + ")"); }
+  requestAnimationFrame(tournerC); })();
+/* ---- appels payants du mois par outil (MORNING) ---- */
+function couts(){
+  const K = D.couts;
+  if(!K || K.erreur){ $("coutsD").textContent = ""; $("couts").innerHTML = '<div class="vide">Relevé indisponible' + (K && K.erreur ? " : " + esc(K.erreur) : "") + '.</div>'; return; }
+  $("coutsD").textContent = "ce mois-ci";
+  const L = (K.outils || []).map((o) => ({nom: o.outil, v: (o.cout || 0) + (o.estime_jour || 0)})).filter((o) => o.v > 0).sort((a, b) => b.v - a.v), mx = Math.max(.01, ...L.map((o) => o.v));
+  $("couts").innerHTML = '<div class="tot">' + dollars(K.total_avec_jour) + ' <small>dont ' + dollars(K.estime_jour) + ' estimés aujourd\'hui</small></div>'
+    + (L.length ? L.slice(0, 6).map((o) => '<div class="ln"><span class="nm">' + esc(o.nom) + '</span><span class="b"><i style="width:' + (o.v / mx * 100).toFixed(1) + '%"></i></span><span class="num">' + dollars(o.v) + '</span></div>').join("") : '<div class="vide">Aucun appel payant ce mois-ci.</div>');
+}
 function bandeau(){
-  const L = D.flux.slice(0, 18);
-  const items = L.length ? L.map((x) => '<span class="' + (x.genre === "erreur" ? "err" : "") + '">' + fmtH(x.le).slice(0, 5) + ' · <b>' + esc(x.qui) + '</b> ' + (x.genre === "erreur" ? "erreur" : x.genre === "retour" ? "avis" : "ouvre") + ' <b>' + esc(nomOutil(x.outil)) + '</b></span>').join("")
-    : '<span>Aucun mouvement noté pour l\'instant.</span>';
-  const T = D.total;
-  const resume = '<span>OUVERTURES 24 H <b>' + fmtN(T.j) + '</b></span><span>SEMAINE <b>' + fmtN(T.s) + '</b></span><span>MOIS <b>' + fmtN(T.m) + '</b></span><span>PERSONNES DU MOIS <b>' + fmtN(T.pm) + '</b></span>';
-  $("piste").innerHTML = (resume + items).repeat(2);
+  const L = (D.flux || []).slice(0, 18), C = A.cur;
+  const items = L.map((x) => '<span class="' + (x.genre === "erreur" ? "err" : "") + '">' + fmtH(x.le) + ' <b>' + esc(x.nom) + '</b> ' + (x.genre === "erreur" ? "erreur dans" : x.genre === "retour" ? "avis sur" : "ouvre") + ' <b>' + esc(nomOutil(x.outil)) + '</b></span>').join("");
+  const resume = '<span>Ouvertures ' + PERIODES[periode] + ' <b>' + fmtN(C.n) + '</b></span><span>Temps d\'utilisation <b>' + duree(C.mn) + '</b></span><span>Personnes <b>' + fmtN(C.pers.size) + '</b></span>';
+  $("piste").innerHTML = (resume + (items || "<span>Aucun mouvement noté pour l'instant.</span>")).repeat(2);
 }
 
-/* ---------------- nouveautés : impulsions sur les fils ---------------- */
-const cleFlux = (x) => x.le + "|" + x.outil + "|" + x.qui + "|" + x.genre;
+/* ---------------- fiches de détail ---------------- */
+function ouvrirFiche(html){ $("ficheC").innerHTML = html; $("fiche").hidden = false; $("ficheX").focus(); }
+$("ficheX").onclick = () => { $("fiche").hidden = true; };
+$("fiche").onclick = (e) => { if(e.target === $("fiche")) $("fiche").hidden = true; };
+document.addEventListener("keydown", (e) => { if(e.key === "Escape") $("fiche").hidden = true; });
+const LIB = {j:"24 heures", s:"Semaine", m:"Mois", t:"Depuis l'ouverture"};
+function tableauPeriodes(cle, champ){
+  return '<table><thead><tr><th>Période</th><th>Ouvertures</th><th>Temps d\'utilisation</th><th>' + (champ === "o" ? "Personnes" : "Outils") + '</th><th>Écart</th></tr></thead><tbody>'
+    + ["j", "s", "m", "t"].map((P) => { const G = agreger(P), x = (champ === "o" ? G.cur.parO : G.cur.parP).get(cle), y = G.prev ? (champ === "o" ? G.prev.parO : G.prev.parP).get(cle) : null;
+        const n = x ? x.n : 0, mn = x ? x.mn : 0, k = x ? (champ === "o" ? x.pers.size : [...x.outils.values()].filter((v) => v.n || v.mn).length) : 0;
+        return '<tr><td>' + LIB[P] + '</td><td>' + fmtN(n) + '</td><td>' + duree(mn) + '</td><td>' + k + '</td><td>' + (G.prev ? ecart(n, y ? y.n : 0) : "") + '</td></tr>'; }).join("") + '</tbody></table>';
+}
+function ficheOutil(o){
+  const c = couleurOutil[o] || "#6DD5DC", v = A.cur.parO.get(o), niv = (D.outils_test || {})[o];
+  const ps = [...A.cur.parP.entries()].map(([id, x]) => [id, x.outils.get(o)]).filter(([, x]) => x && (x.n || x.mn)).sort((a, b) => (b[1].n - a[1].n) || (b[1].mn - a[1].mn));
+  const e = (D.test.erreurs || []).find((x) => x.outil === o), avis = (D.test.retours_par_outil || {})[o] || 0, der = dernierOutil()[o];
+  const k = (D.couts && D.couts.outils || []).find((x) => { const a = String(x.outil).toLowerCase(); return a === o || a.startsWith(o + "-") || a.startsWith(o + " "); });
+  ouvrirFiche('<h2 id="ficheT" style="color:' + c + '">' + esc(nomOutil(o)) + '</h2><div class="sous">' + (niv ? (niv === "maitre" ? "Test Maître" : "FIDAL Test") + " · " : "") + "dernière activité " + (der ? "le " + new Date(der + "T12:00:00Z").toLocaleDateString("fr-FR") : "inconnue") + '</div>'
+    + tableauPeriodes(o, "o") + '<h3>Courbe ' + PERIODES[periode] + '</h3>' + courbe(seriesPour(A, (x) => x.o === o), c, "grande-courbe")
+    + '<h3>Qui l\'utilise ' + PERIODES[periode] + '</h3>' + (ps.length ? '<table><thead><tr><th>Personne</th><th>Ouvertures</th><th>Temps</th></tr></thead><tbody>' + ps.map(([id, x]) => '<tr><td>' + esc(personne(id).nom) + '</td><td>' + fmtN(x.n) + '</td><td>' + duree(x.mn) + '</td></tr>').join("") + '</tbody></table>' : '<p class="note">Personne sur cette période.</p>')
+    + '<h3>Signaux</h3><p class="note">' + (e ? e.t + " erreur" + (e.t > 1 ? "s" : "") + " notée" + (e.t > 1 ? "s" : "") + " dont " + e.sept + " sur 7 jours" : "Aucune erreur notée") + (niv ? " · " + avis + " avis reçu" + (avis > 1 ? "s" : "") : "")
+    + (k ? " · appels payants du mois : " + dollars((k.cout || 0) + (k.estime_jour || 0)) : "") + '</p>'
+    + (o === "histo" || o === "vitis" ? '<p class="note">HISTO et VITIS s\'ouvrent dans un onglet à part : leur temps d\'utilisation n\'est pas encore mesuré.</p>' : ""));
+}
+function ficheGens(id){
+  const p = personne(id), x = A.cur.parP.get(id), os = x ? [...x.outils.entries()].filter(([, v]) => v.n || v.mn).sort((a, b) => (b[1].n - a[1].n) || (b[1].mn - a[1].mn)) : [];
+  const cl = ((D.claude || {}).membres || []).find((m) => m.pid === id);
+  ouvrirFiche('<h2 id="ficheT">' + esc(p.nom) + '</h2><div class="sous">' + (p.testeur ? "Testeur · " : "") + "dernière activité " + depuis(p.dernier) + '</div>'
+    + tableauPeriodes(id, "p") + '<h3>Outils utilisés ' + PERIODES[periode] + '</h3>'
+    + (os.length ? '<table><thead><tr><th>Outil</th><th>Ouvertures</th><th>Temps</th></tr></thead><tbody>' + os.map(([o, v]) => '<tr><td style="color:' + (couleurOutil[o] || "") + '">' + esc(nomOutil(o)) + '</td><td>' + fmtN(v.n) + '</td><td>' + duree(v.mn) + '</td></tr>').join("") + '</tbody></table>' : '<p class="note">Aucun outil sur cette période.</p>')
+    + '<h3>Claude</h3><p class="note">' + (cl ? (cl.licence === "premium" ? "Premium" : cl.licence === "standard" ? "Standard" : "Licence inconnue") + " · " + fmtN(cl.conversation) + " conversations, " + fmtN(cl.cowork) + " Cowork, " + fmtN(cl.code) + " sessions Code, " + fmtN(cl.unifie) + " messages (relevé du " + esc(D.claude.dernier) + ")" : "Pas de licence Claude relevée pour cette personne.") + '</p>');
+}
+function ficheClaude(){
+  const C = D.claude || {membres: []}, M = (C.membres || []).slice().sort((a, b) => totC(b) - totC(a));
+  const f = (v) => v == null ? "—" : fmtN(v);
+  ouvrirFiche('<h2 id="ficheT">Claude, consommation par utilisateur</h2><div class="sous">' + (C.dernier ? "Relevé du " + esc(C.dernier) + ", activité sur " + esc((C.periode || "30j").replace("j", " jours")) : "Aucun relevé") + '</div>'
+    + (M.length ? '<table><thead><tr><th>Utilisateur</th><th>Licence</th><th>Conversations</th><th>Cowork</th><th>Code</th><th>Messages</th></tr></thead><tbody>'
+      + M.map((m) => '<tr><td>' + esc(m.nom) + (m.carnet ? "" : ' <span class="note">(hors CARNET)</span>') + '</td><td>' + (m.licence === "premium" ? "Premium" : m.licence === "standard" ? "Standard" : "?") + '</td><td>' + f(m.conversation) + '</td><td>' + f(m.cowork) + '</td><td>' + f(m.code) + '</td><td>' + f(m.unifie) + '</td></tr>').join("") + '</tbody></table>' : "")
+    + '<h3>Déposer un relevé</h3><p class="note">Le robot des jours ouvrés le fait seul ; à la main, collez le relevé au format attendu.</p>'
+    + '<textarea id="depotTexte" placeholder=\'{"jour":"2026-12-21","periode":"30j","membres":[{"email":"…","nom":"…","licence":"Premium","conversation":141,"cowork":77,"code":0,"unifie":3786}]}\'></textarea>'
+    + '<button class="action" id="depotOk">Enregistrer le relevé</button> <span class="note" id="depotMsg"></span>');
+  $("depotOk").onclick = async () => {
+    const msg = $("depotMsg"); let releve;
+    try{ releve = JSON.parse($("depotTexte").value); }catch(e){ msg.textContent = "Texte illisible : il faut le relevé au format attendu."; return; }
+    if(DEMO){ msg.textContent = "Démonstration : rien n'est enregistré."; return; }
+    msg.textContent = "Enregistrement…";
+    try{ const d = await appel({action:"u_claude_import", releve});
+      msg.textContent = "Relevé enregistré : " + d.enregistres + " membres (" + d.reconnus + " reconnus dans CARNET)" + (d.ecartes && d.ecartes.length ? ", écartés : " + d.ecartes.join(", ") : "") + ".";
+      prochain = 0; actualiser();
+    }catch(e){ msg.textContent = "Échec : " + e.message; }
+  };
+}
+
+/* ---------------- nouveautés : impulsions sur les fils et points du globe ---------------- */
 function nouveautes(){
-  const neufs = D.flux.filter((x) => !vus.has(cleFlux(x)));
-  D.flux.forEach((x) => vus.add(cleFlux(x)));
-  let liste = premier ? D.flux.filter((x) => Date.now() - new Date(x.le).getTime() < 15 * 60e3) : neufs;
-  liste.slice(0, 12).reverse().forEach((x, i) => setTimeout(() => impulsion(x.outil, x.genre), i * 700));
+  const neufs = (D.flux || []).filter((x) => !vus.has(cleFlux(x)));
+  (D.flux || []).forEach((x) => vus.add(cleFlux(x)));
+  const liste = premier ? (D.flux || []).filter((x) => Date.now() - new Date(x.le).getTime() < 15 * 60e3) : neufs;
+  liste.slice(0, 12).reverse().forEach((x, i) => setTimeout(() => impulsion(x), i * 700));
   premier = false;
 }
-function impulsion(outil, genre){
-  const v = document.querySelector('.voie[data-o="' + CSS.escape(outil) + '"]');
+function impulsion(x){
+  const v = document.querySelector('.ligne-o[data-o="' + CSS.escape(x.outil) + '"]');
   if(v){ v.classList.add("flash"); setTimeout(() => v.classList.remove("flash"), 1600); }
-  impulsions.push({outil, t:0, err: genre === "erreur"});
+  eclats[x.outil] = 1;
+  impulsions.push({cote: "o", cle: x.outil, t: 0, err: x.genre === "erreur"});
+  impulsions.push({cote: "p", cle: String(x.p), t: 0, err: x.genre === "erreur"});
 }
 
-/* ---------------- sphère filaire + fils (canvas) ---------------- */
+/* ---------------- le globe (canvas) : sphère filaire, un point par outil, fils vers les deux côtés ---------------- */
 const toile = $("toile"), ctx = toile.getContext("2d");
-let W = 0, H = 0, R = 0, CX = 0, CY = 0, fils = [], impulsions = [], angle = 0, dpr = 1;
+let W = 0, H = 0, R = 0, CX = 0, CY = 0, filsO = [], filsP = [], impulsions = [], angle = 0, facteur = 1, eclats = {};
+const REDUIT = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const POINTS = (() => { const n = 220, out = [], g = Math.PI * (3 - Math.sqrt(5)); for(let i = 0; i < n; i++){ const y = 1 - (i / (n - 1)) * 2, r = Math.sqrt(1 - y * y), t = g * i; out.push([Math.cos(t) * r, y, Math.sin(t) * r]); } return out; })();
-const ARETES = (() => { const a = []; for(let i = 0; i < POINTS.length; i++) for(let j = i + 1; j < POINTS.length; j++){ const p = POINTS[i], q = POINTS[j]; const d = (p[0]-q[0])**2 + (p[1]-q[1])**2 + (p[2]-q[2])**2; if(d < 0.09) a.push([i, j]); } return a; })();
-const SATELLITES = Array.from({length:3}, (_, i) => ({r:1.32 + i * .18, v:.004 + i * .0025, a:i * 2.1, tilt:.35 - i * .3}));
-function placerFils(){
-  const corps = $("noyauCorps").getBoundingClientRect(), zone = $("sphereZone").getBoundingClientRect();
-  dpr = Math.min(2, window.devicePixelRatio || 1);
-  W = corps.width; H = corps.height; toile.width = W * dpr; toile.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const etroit = window.innerWidth <= 860;
-  CX = zone.left - corps.left + zone.width / 2; CY = zone.top - corps.top + zone.height * (etroit ? .5 : .46);
-  R = Math.max(60, Math.min(zone.width * .36, zone.height * .36, 170));
-  fils = etroit ? [] : [...document.querySelectorAll(".voie")].map((v) => { const b = v.getBoundingClientRect(); return {outil: v.dataset.o, x: b.left - corps.left, y: b.top - corps.top + b.height / 2, c: couleurOutil[v.dataset.o]}; });
+const ARETES = (() => { const a = []; for(let i = 0; i < POINTS.length; i++) for(let j = i + 1; j < POINTS.length; j++){ const p = POINTS[i], q = POINTS[j]; if((p[0]-q[0])**2 + (p[1]-q[1])**2 + (p[2]-q[2])**2 < .09) a.push([i, j]); } return a; })();
+function pointOutil(o){ const L = Object.keys(couleurOutil).sort(), i = Math.max(0, L.indexOf(o)), n = Math.max(1, L.length), g = Math.PI * (3 - Math.sqrt(5));
+  const y = .85 - (i + .5) / n * 1.7, r = Math.sqrt(1 - y * y), t = g * i * 3.1; return [Math.cos(t) * r, y, Math.sin(t) * r]; }
+function placer(){
+  const centre = $("centre").getBoundingClientRect(), zone = $("globeZone").getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = centre.width; H = centre.height; toile.width = W * dpr; toile.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  CX = zone.left - centre.left + zone.width / 2; CY = zone.top - centre.top + zone.height / 2;
+  R = Math.max(60, Math.min(zone.width * .34, zone.height * .40, 190));
+  const etroit = window.innerWidth < 1100;
+  const prendre = (sel, attr, cote) => etroit ? [] : [...document.querySelectorAll(sel)].map((v) => { const b = v.getBoundingClientRect();
+    if(b.height === 0 || b.bottom > centre.bottom - 4) return null;
+    return {cle: v.dataset[attr], cote, x: cote === "o" ? b.left - centre.left : b.right - centre.left, y: b.top - centre.top + b.height / 2, c: cote === "o" ? couleurOutil[v.dataset.o] : "#A9EEF3"}; }).filter(Boolean);
+  filsO = prendre("#outils .ligne-o", "o", "o"); filsP = prendre("#gens .ligne-p", "p", "p");
 }
 function pointFil(f, t){
-  const x0 = CX + R * .98, y0 = CY + (f.y - CY) * .12, x3 = f.x - 4, y3 = f.y, x1 = x0 + (x3 - x0) * .45, y1 = y0, x2 = x0 + (x3 - x0) * .55, y2 = y3;
-  const u = 1 - t; return [u*u*u*x0 + 3*u*u*t*x1 + 3*u*t*t*x2 + t*t*t*x3, u*u*u*y0 + 3*u*u*t*y1 + 3*u*t*t*y2 + t*t*t*y3];
+  const d = f.cote === "o" ? 1 : -1, x0 = CX + d * R * 1.02, y0 = CY + (f.y - CY) * .12, x3 = f.x + d * -4, y3 = f.y;
+  const x1 = x0 + (x3 - x0) * .45, y1 = y0, x2 = x0 + (x3 - x0) * .55, y2 = y3, u = 1 - t;
+  return [u*u*u*x0 + 3*u*u*t*x1 + 3*u*t*t*x2 + t*t*t*x3, u*u*u*y0 + 3*u*u*t*y1 + 3*u*t*t*y2 + t*t*t*y3];
 }
 function cadre(){
   ctx.clearRect(0, 0, W, H);
-  if(!W){ requestAnimationFrame(cadre); return; }
-  angle += 0.0035;
-  // halo
-  const halo = ctx.createRadialGradient(CX, CY, R * .2, CX, CY, R * 1.6);
-  halo.addColorStop(0, "rgba(232,194,122,.16)"); halo.addColorStop(.5, "rgba(109,213,220,.06)"); halo.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(CX, CY, R * 1.6, 0, Math.PI * 2); ctx.fill();
-  // anneaux de cadran
+  if(!W || !D){ requestAnimationFrame(cadre); return; }
+  angle += REDUIT ? 0 : .0028 * facteur;
+  const halo = ctx.createRadialGradient(CX, CY, R * .2, CX, CY, R * 1.55);
+  halo.addColorStop(0, "rgba(232,194,122,.15)"); halo.addColorStop(.5, "rgba(109,213,220,.05)"); halo.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(CX, CY, R * 1.55, 0, Math.PI * 2); ctx.fill();
   ctx.save(); ctx.translate(CX, CY);
-  ctx.strokeStyle = "rgba(109,213,220,.28)"; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.arc(0, 0, R * 1.22, -angle * 2, -angle * 2 + Math.PI * 1.3); ctx.stroke();
-  ctx.strokeStyle = "rgba(109,213,220,.14)";
-  ctx.beginPath(); ctx.arc(0, 0, R * 1.38, angle * 1.4, angle * 1.4 + Math.PI * .7); ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, 0, R * 1.38, angle * 1.4 + Math.PI, angle * 1.4 + Math.PI * 1.5); ctx.stroke();
-  for(let i = 0; i < 72; i++){ const a = i / 72 * Math.PI * 2 + angle * .5, l = i % 6 === 0 ? 8 : 3; ctx.strokeStyle = i % 6 === 0 ? "rgba(109,213,220,.5)" : "rgba(109,213,220,.18)";
+  ctx.strokeStyle = "rgba(109,213,220,.28)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, R * 1.2, -angle * 2, -angle * 2 + Math.PI * 1.3); ctx.stroke();
+  for(let i = 0; i < 72; i++){ const a = i / 72 * Math.PI * 2 + angle * .5, l = i % 6 === 0 ? 7 : 3; ctx.strokeStyle = i % 6 === 0 ? "rgba(109,213,220,.45)" : "rgba(109,213,220,.16)";
     ctx.beginPath(); ctx.moveTo(Math.cos(a) * R * 1.08, Math.sin(a) * R * 1.08); ctx.lineTo(Math.cos(a) * (R * 1.08 + l), Math.sin(a) * (R * 1.08 + l)); ctx.stroke(); }
   ctx.restore();
-  // sphère
-  const ca = Math.cos(angle), sa = Math.sin(angle), inc = .38, ci = Math.cos(inc), si = Math.sin(inc);
-  const proj = POINTS.map((p) => { let x = p[0] * ca - p[2] * sa, z = p[0] * sa + p[2] * ca, y = p[1]; const y2 = y * ci - z * si, z2 = y * si + z * ci; return [CX + x * R, CY + y2 * R, z2]; });
+  const ca = Math.cos(angle), sa = Math.sin(angle), ci = Math.cos(.38), si = Math.sin(.38);
+  const proj = (p) => { const x = p[0] * ca - p[2] * sa, z = p[0] * sa + p[2] * ca, y = p[1]; return [CX + x * R, CY + (y * ci - z * si) * R, y * si + z * ci]; };
+  const P = POINTS.map(proj);
   ctx.lineWidth = .9;
-  for(const [i, j] of ARETES){ const p = proj[i], q = proj[j], z = (p[2] + q[2]) / 2, a = .14 + .62 * ((z + 1) / 2);
+  for(const [i, j] of ARETES){ const p = P[i], q = P[j], a = .12 + .55 * (((p[2] + q[2]) / 2 + 1) / 2);
     ctx.strokeStyle = "rgba(232,194,122," + a.toFixed(3) + ")"; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
-  for(const p of proj){ const a = .3 + .7 * ((p[2] + 1) / 2); ctx.fillStyle = "rgba(255,226,170," + a.toFixed(3) + ")"; ctx.fillRect(p[0] - 1.1, p[1] - 1.1, 2.2, 2.2); }
-  // satellites
-  for(const s of SATELLITES){ s.a += s.v * (0.6 + vitesseEngr * .4); const x = Math.cos(s.a) * R * s.r, y = Math.sin(s.a) * R * s.r * s.tilt;
-    ctx.fillStyle = s.r > 1.5 ? "#6FA8FF" : "#F2B35B"; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(CX + x, CY + y, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; }
-  // fils vers les voies
-  for(const f of fils){
-    ctx.strokeStyle = f.c + "55"; ctx.lineWidth = 1.1; ctx.beginPath();
-    for(let k = 0; k <= 30; k++){ const [x, y] = pointFil(f, k / 30); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
-    const [ex, ey] = pointFil(f, 1); ctx.fillStyle = f.c; ctx.fillRect(ex - 3, ey - 3, 6, 6);
+  // un point lumineux par outil : brillant s'il a servi dans l'heure, éclat à chaque ouverture reçue
+  const actifsHeure = new Set((D.heures || []).filter((x) => (x.n || x.mn) && new Date(D.maintenant) - new Date(x.h) < 3600e3).map((x) => x.o));
+  for(const o of Object.keys(couleurOutil)){
+    const q = proj(pointOutil(o)), devant = (q[2] + 1) / 2, e = eclats[o] || 0, c = couleurOutil[o];
+    const r = 2.6 + (actifsHeure.has(o) ? 1.6 : 0) + e * 6;
+    ctx.globalAlpha = .25 + .75 * devant; ctx.fillStyle = actifsHeure.has(o) || e > .05 ? c : "rgba(169,238,243,.35)";
+    ctx.shadowColor = c; ctx.shadowBlur = actifsHeure.has(o) || e > .05 ? 14 + e * 20 : 0;
+    ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    if(e) eclats[o] = Math.max(0, e - .012);
   }
-  // impulsions (une par ouverture réelle reçue)
+  for(const f of filsO.concat(filsP)){
+    ctx.strokeStyle = (f.c || "#A9EEF3") + "44"; ctx.lineWidth = 1; ctx.beginPath();
+    for(let k = 0; k <= 30; k++){ const [x, y] = pointFil(f, k / 30); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  }
   impulsions = impulsions.filter((p) => p.t <= 1.02);
   for(const p of impulsions){
-    p.t += 0.012; const f = fils.find((x) => x.outil === p.outil); if(!f) continue;
+    p.t += .012; const f = (p.cote === "o" ? filsO : filsP).find((x) => String(x.cle) === p.cle); if(!f) continue;
     const col = p.err ? "#FF7A7A" : f.c;
-    for(let k = 0; k < 7; k++){ const t = p.t - k * .018; if(t < 0) continue; const [x, y] = pointFil(f, Math.min(1, t));
-      ctx.fillStyle = col; ctx.globalAlpha = 1 - k / 7; ctx.shadowColor = col; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(x, y, 3.4 - k * .35, 0, Math.PI * 2); ctx.fill(); }
+    for(let k = 0; k < 7; k++){ const t = 1 - (p.t - k * .018); if(t > 1 || t < 0) continue; const [x, y] = pointFil(f, p.cote === "o" ? 1 - t : t);
+      ctx.fillStyle = col; ctx.globalAlpha = 1 - k / 7; ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(x, y, 3.2 - k * .35, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1; ctx.shadowBlur = 0;
   }
   requestAnimationFrame(cadre);
 }
-window.addEventListener("resize", () => requestAnimationFrame(placerFils));
+window.addEventListener("resize", () => requestAnimationFrame(placer));
 requestAnimationFrame(cadre);
 
-/* ---------------- engrenages (vitesse = activité des 24 dernières heures) ---------------- */
-let vitesseEngr = .3;
-function roue(dents, rExt, rInt){ let d = ""; const n = dents * 2; for(let i = 0; i < n; i++){ const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, r = i % 2 ? rInt : rExt;
-  const pa = [Math.cos(a0 + .06) * r, Math.sin(a0 + .06) * r], pb = [Math.cos(a1 - .06) * r, Math.sin(a1 - .06) * r]; d += (i ? "L" : "M") + pa[0].toFixed(2) + " " + pa[1].toFixed(2) + "L" + pb[0].toFixed(2) + " " + pb[1].toFixed(2); } return d + "Z"; }
-const ROUES = [ {x:40, y:56, dents:16, r:32, c:"#6DD5DC", sens:1}, {x:92, y:36, dents:10, r:20, c:"#E8C27A", sens:-1}, {x:121, y:74, dents:8, r:16, c:"#7BE0A8", sens:1} ];
-$("engr").innerHTML = ROUES.map((w, i) => '<g transform="translate(' + w.x + ' ' + w.y + ')"><g id="roue' + i + '"><path d="' + roue(w.dents, w.r, w.r - 5) + '" fill="none" stroke="' + w.c + '" stroke-width="1.6" style="filter:drop-shadow(0 0 3px ' + w.c + ')"/>'
-  + '<circle r="' + (w.r * .55) + '" fill="none" stroke="' + w.c + '" stroke-opacity=".5"/><circle r="3" fill="' + w.c + '"/>'
-  + [0, 1, 2].map((k) => { const a = k / 3 * Math.PI * 2; return '<line x1="0" y1="0" x2="' + (Math.cos(a) * w.r * .55).toFixed(1) + '" y2="' + (Math.sin(a) * w.r * .55).toFixed(1) + '" stroke="' + w.c + '" stroke-opacity=".5"/>'; }).join("") + '</g></g>').join("");
-let rot = 0;
-(function tourner(){ rot += vitesseEngr; ROUES.forEach((w, i) => { const g = $("roue" + i); if(g) g.setAttribute("transform", "rotate(" + (rot * w.sens * (16 / w.dents)).toFixed(2) + ")"); }); requestAnimationFrame(tourner); })();
-
-/* ---------------- démonstration (?demo) : données fictives ---------------- */
+/* ---------------- démonstration (?demo) : données fictives au format v2 ---------------- */
 let demoEtat = null;
 function demoDonnees(){
-  prenom = "Jean-François";
-  const outils = ["travaux","histo","paint","redpar","vitis","partage","fusion","marteau","countdown","coffee","risques","apostille","plume"];
-  const qui = ["JFD","CBE","EBR","AMA","LTH","SPI","NGO","MRV","PDU","KLE"];
-  const now = Date.now(), tests = {histo:"HISTO", paint:"PAINT", redpar:"REDPAR", travaux:"TRAVAUX", vitis:"VITIS", partage:"PARTAGE"};
+  const outils = ["travaux","histo","paint","redpar","vitis","partage","fusion","marteau","countdown","coffee","risques","apostille","plume","moneta","copro"];
+  const gens = [["Jean-François","Dumetz","JFD"],["Claire","Bernard","CB"],["Emma","Bruneau","EBR"],["Alexia","Martin","AMA"],["Louis","Thomas","LTH"],["Sophie","Picard","SPI"],["Nicolas","Gomez","NGO"],["Marie","Rivière","MRV"],["Pierre","Dupuis","PDU"],["Karine","Leroy","KLE"],["Ophélie","Faure","OF"],["Charles","Gautier","CG"],["Hugo","Perrin","HP"]];
+  const testeurs = new Set([2, 3, 4, 6, 9, 11]);
+  const now = Date.now(), tests = {histo:"test", paint:"test", redpar:"test", travaux:"test", vitis:"maitre", partage:"maitre"};
   if(!demoEtat){
     const ev = [];
-    for(let i = 0; i < 900; i++){ const age = Math.pow(Math.random(), 1.6) * 30 * 864e5; let d = new Date(now - age); const h = 8 + Math.floor(Math.random() * 11); d.setHours(h, Math.floor(Math.random() * 60));
-      if(d.getTime() > now) d = new Date(now - Math.random() * 3600e3); const o = outils[Math.min(outils.length - 1, Math.floor(Math.pow(Math.random(), 1.7) * outils.length))];
-      ev.push({le: d.toISOString(), outil: o, qui: qui[Math.floor(Math.pow(Math.random(), 1.4) * qui.length)], source: tests[o] ? "test" : "lanceur", genre: "ouverture"}); }
-    demoEtat = {ev, err: [{le: new Date(now - 5400e3).toISOString(), outil: "histo", message: "Lecture du Drive impossible : délai dépassé", qui: "CBE", genre: "erreur"},
-      {le: new Date(now - 26 * 3600e3).toISOString(), outil: "travaux", message: "Parcelle introuvable dans le cadastre", qui: "EBR", genre: "erreur"}]};
+    for(let i = 0; i < 1400; i++){ const age = Math.pow(Math.random(), 1.5) * 62 * 864e5; let d = new Date(now - age); d.setHours(8 + Math.floor(Math.random() * 11), Math.floor(Math.random() * 60));
+      if(d.getTime() > now) d = new Date(now - Math.random() * 3600e3);
+      const o = outils[Math.min(outils.length - 1, Math.floor(Math.pow(Math.random(), 1.6) * outils.length))];
+      ev.push({le: d.toISOString(), o, p: 1 + Math.floor(Math.pow(Math.random(), 1.3) * (gens.length - 1)), mn: Math.round(Math.random() * 14)}); }
+    demoEtat = {ev: ev.filter((x) => !(x.o === "plume" && now - new Date(x.le) < 12 * 864e5))};
   }
-  // un mouvement nouveau à chaque actualisation
-  const o = outils[Math.floor(Math.random() * 6)];
-  demoEtat.ev.push({le: new Date().toISOString(), outil: o, qui: qui[Math.floor(Math.random() * qui.length)], source: tests[o] ? "test" : "lanceur", genre: "ouverture"});
-  const ev = demoEtat.ev, lundi = new Date(); lundi.setHours(0, 0, 0, 0); lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7));
-  const mois = new Date(); mois.setDate(1); mois.setHours(0, 0, 0, 0);
-  const dans = (x, p) => { const t = new Date(x.le).getTime(); return p === "j" ? now - t < 864e5 : p === "s" ? t >= lundi : p === "m" ? t >= mois : true; };
-  const total = {}; ["j","s","m","t"].forEach((p) => { const f = ev.filter((x) => dans(x, p)); total[p] = f.length; total["p" + p] = new Set(f.map((x) => x.qui)).size; });
-  const outs = outils.map((id) => { const f = ev.filter((x) => x.outil === id); const r = {id, personnes: new Set(f.map((x) => x.qui)).size, dernier: f.length ? f.map((x) => x.le).sort().pop() : null,
-    sources: {lanceur: 0, test: 0, phare: 0}, test: !!tests[id], niveau: tests[id] ? (id === "vitis" || id === "partage" ? "maitre" : "test") : null, erreurs: demoEtat.err.filter((e) => e.outil === id).length, retours: 0};
-    ["j","s","m","t"].forEach((p) => r[p] = f.filter((x) => dans(x, p)).length); return r; }).filter((o) => o.t);
-  const jours = [], jm = {}; ev.forEach((x) => { const k = x.outil + "|" + new Date(x.le).toLocaleDateString("sv-SE", {timeZone:"Europe/Paris"}); jm[k] = (jm[k] || 0) + 1; });
-  Object.entries(jm).forEach(([k, n]) => { const [outil, jour] = k.split("|"); jours.push({outil, jour, n}); });
-  const hm = {}; ev.forEach((x) => { const d = new Date(x.le), k = ((d.getDay() + 6) % 7 + 1) + "-" + d.getHours(); hm[k] = (hm[k] || 0) + 1; });
-  const heures = Object.entries(hm).map(([k, n]) => ({d: +k.split("-")[0], h: +k.split("-")[1], n}));
-  const personnes = qui.map((q) => { const f = ev.filter((x) => x.qui === q); const r = {qui: q, nom: q, outils: [...new Set(f.map((x) => x.outil))], dernier: f.map((x) => x.le).sort().pop()}; ["j","s","m","t"].forEach((p) => r[p] = f.filter((x) => dans(x, p)).length); return r; });
-  const flux = ev.concat(demoEtat.err).sort((a, b) => (a.le < b.le ? 1 : -1)).slice(0, 80);
-  return { maintenant: new Date().toISOString(), depuis: ev.map((x) => x.le).sort()[0], total, testeurs_actifs: 7, outils: outs, jours, heures, personnes, flux,
-    claude: { jours: ["2026-11-23","2026-11-30","2026-12-07","2026-12-14"], dernier: "2026-12-14", periode: "30j", membres: [
-      {qui:"JFD", nom:"Jean-François Dumetz", email:"jfd@exemple.fr", carnet:true, licence:"premium", conversation:141, cowork:77, code:0, unifie:3786, serie:[150,170,196,218]},
-      {qui:"CG", nom:"Charles", email:"cg@exemple.fr", carnet:true, licence:"standard", conversation:68, cowork:1, code:0, unifie:161, serie:[40,52,60,69]},
-      {qui:"PH", nom:"Pierre", email:"ph@exemple.fr", carnet:true, licence:"standard", conversation:37, cowork:0, code:0, unifie:25, serie:[20,30,33,37]},
-      {qui:"AM", nom:"Alexia", email:"am@exemple.fr", carnet:true, licence:"standard", conversation:4, cowork:34, code:0, unifie:85, serie:[10,22,30,38]},
-      {qui:"OF", nom:"Ophélie", email:"of@exemple.fr", carnet:true, licence:"standard", conversation:1, cowork:39, code:0, unifie:55, serie:[5,18,30,40]},
-      {qui:"CB", nom:"Camille", email:"cb@exemple.fr", carnet:false, licence:"standard", conversation:0, cowork:0, code:0, unifie:0, serie:[2,1,0,0]} ] },
-    test: { outils: tests, erreurs: [{outil: "histo", t: 3, sept: 1}, {outil: "travaux", t: 2, sept: 1}], dernieres_erreurs: demoEtat.err,
-      retours: 14, non_traites: 3, temps_gagne_minutes: 412,
-      notes: {ergonomie:{libelle:"Ergonomie", moyenne:4.2}, facilite:{libelle:"Facilité de prise en main", moyenne:3.9}, rapidite:{libelle:"Rapidité", moyenne:3.4}, fiabilite:{libelle:"Fiabilité des résultats", moyenne:4.5}, utilite:{libelle:"Utilité au quotidien", moyenne:4.7}},
-      vote: [{id:"moneta", nom:"MONETA", voix:5}, {id:"countdown", nom:"COUNTDOWN", voix:3}, {id:"consult", nom:"CONSULT", voix:1}] } };
+  const o = outils[Math.floor(Math.random() * 6)]; demoEtat.ev.push({le: new Date().toISOString(), o, p: 1 + Math.floor(Math.random() * (gens.length - 1)), mn: 2});
+  const jm = new Map(), hm = new Map(), rm = new Map();
+  for(const x of demoEtat.ev){ const j = cleJour(x.le), kj = x.p + "|" + x.o + "|" + j; const a = jm.get(kj) || {p: x.p, o: x.o, j, n: 0, mn: 0}; a.n++; a.mn += x.mn; jm.set(kj, a);
+    const t = new Date(x.le).getTime(); if(now - t < 49 * 3600e3){ const h = new Date(Math.floor(t / 3600e3) * 3600e3).toISOString(), kh = x.p + "|" + x.o + "|" + h; const b = hm.get(kh) || {p: x.p, o: x.o, h, n: 0, mn: 0}; b.n++; b.mn += x.mn; hm.set(kh, b); }
+    if(now - t < 30 * 864e5){ const d = new Date(x.le), k = ((d.getDay() + 6) % 7 + 1) + "-" + d.getHours(); rm.set(k, (rm.get(k) || 0) + 1); } }
+  const nom = (i) => gens[i - 1][0] + " " + gens[i - 1][1];
+  const dernierDe = (i) => demoEtat.ev.filter((x) => x.p === i).map((x) => x.le).sort().pop() || null;
+  const flux = demoEtat.ev.slice().sort((a, b) => (a.le < b.le ? 1 : -1)).slice(0, 60).map((x) => ({le: x.le, genre: "ouverture", outil: x.o, source: tests[x.o] ? "test" : "lanceur", p: x.p, nom: nom(x.p)}));
+  flux.splice(3, 0, {le: new Date(now - 5400e3).toISOString(), genre: "erreur", outil: "histo", p: 2, nom: nom(2), message: "Lecture du Drive impossible : délai dépassé"});
+  const recent = demoEtat.ev.filter((x) => now - new Date(x.le) < 3600e3);
+  return {version: 2, maintenant: new Date().toISOString(), depuis: demoEtat.ev.map((x) => x.le).sort()[0],
+    personnes: gens.map((g, i) => ({id: i + 1, qui: g[2], nom: g[0] + " " + g[1], actif: true, testeur: testeurs.has(i + 1), dernier: i === 10 ? new Date(now - 9 * 864e5).toISOString() : dernierDe(i + 1)})).concat([{id: 14, qui: "PI", nom: "Paul Inactif", actif: true, testeur: true, dernier: null}]),
+    jours: [...jm.values()], heures: [...hm.values()], rythme: [...rm.entries()].map(([k, n]) => ({d: +k.split("-")[0], h: +k.split("-")[1], n})),
+    derniere_heure: {n: recent.length, mn: recent.reduce((a, x) => a + x.mn, 0), habitude_n: 1.4, habitude_mn: 6.5},
+    outils_test: tests, flux: flux.slice(0, 60),
+    test: {outils: {histo:"HISTO", paint:"PAINT", redpar:"REDPAR", travaux:"TRAVAUX", vitis:"VITIS", partage:"PARTAGE"}, erreurs: [{outil: "histo", t: 3, sept: 1}, {outil: "travaux", t: 2, sept: 0}],
+      retours_par_outil: {histo: 4, travaux: 6, paint: 2, redpar: 2}, dernieres_erreurs: [{le: new Date(now - 5400e3).toISOString(), outil: "histo", message: "Lecture du Drive impossible : délai dépassé", nom: nom(2)}],
+      retours: 14, non_traites: 3,
+      notes: {ergonomie:{libelle:"Ergonomie", moyenne:4.2}, facilite:{libelle:"Facilité de prise en main", moyenne:3.9}, rapidite:{libelle:"Rapidité", moyenne:3.4}, fiabilite:{libelle:"Fiabilité des résultats", moyenne:4.5}, utilite:{libelle:"Utilité au quotidien", moyenne:4.7}}},
+    claude: {jours: ["2026-12-15","2026-12-16","2026-12-17","2026-12-18"], dernier: "2026-12-18", periode: "30j", membres: [
+      {qui:"JFD", pid:1, nom:"Jean-François Dumetz", email:"jfd@exemple.fr", carnet:true, licence:"premium", conversation:141, cowork:77, code:12, unifie:3786},
+      {qui:"CG", pid:12, nom:"Charles Gautier", email:"cg@exemple.fr", carnet:true, licence:"standard", conversation:68, cowork:1, code:0, unifie:161},
+      {qui:"PDU", pid:9, nom:"Pierre Dupuis", email:"ph@exemple.fr", carnet:true, licence:"standard", conversation:37, cowork:0, code:0, unifie:25},
+      {qui:"AMA", pid:4, nom:"Alexia Martin", email:"am@exemple.fr", carnet:true, licence:"standard", conversation:4, cowork:34, code:0, unifie:85},
+      {qui:"OF", pid:11, nom:"Ophélie Faure", email:"of@exemple.fr", carnet:true, licence:"standard", conversation:1, cowork:39, code:0, unifie:55},
+      {qui:"CB", pid:2, nom:"Claire Bernard", email:"cb@exemple.fr", carnet:true, licence:"standard", conversation:0, cowork:0, code:0, unifie:0}]},
+    couts: {mois: "2026-12", total: 1.01, estime_jour: .2, total_avec_jour: 1.21, outils: [{outil: "partage-amiable", cout: .8, estime_jour: 0}, {outil: "COMMENTE", cout: .2, estime_jour: .2}, {outil: "MONETA", cout: .01, estime_jour: 0}]}};
 }
 
 actualiser();
