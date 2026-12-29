@@ -1236,6 +1236,12 @@ function retenirSession(d){
   ACCES.droits = d.acces || {}; ACCES.droitsLe = Date.now();
   try{ localStorage.setItem(CLE_SESSION, JSON.stringify(ACCES.session)); localStorage.setItem(CLE_DROITS, JSON.stringify(ACCES.droits)); localStorage.setItem(CLE_DROITS_LE, String(ACCES.droitsLe)); }catch(e){}
 }
+/* 29/12/2026 (JFD : « tu fais une complète ») — VRAIE DÉCONNEXION : la connexion quittée est annulée dans CARNET avant d'être
+   effacée du poste. Appelée seulement quand la personne choisit de se déconnecter. */
+function quitterCarnet(){
+  const jx = ACCES.session && ACCES.session.jeton;
+  if(jx) carnet("p_deconnexion", {jeton: jx}).catch(()=>{});
+}
 function oublierSession(){
   ACCES.session = null; ACCES.droits = {}; ACCES.droitsLe = 0;
   try{ [CLE_SESSION, CLE_DROITS, CLE_DROITS_LE].forEach(k => localStorage.removeItem(k)); }catch(e){}
@@ -1272,7 +1278,7 @@ porteForme.addEventListener("submit", async e => {
 
 /* ==================================================================
    30/11/2026 — DOUBLE AUTHENTIFICATION (décidée par JFD le 27/11 : un code d'application de téléphone, tenu dans CARNET)
-   Après le mot de passe, CARNET demande le code à six chiffres, sauf sur un poste déjà reconnu (trente jours).
+   Après le mot de passe, CARNET demande le code à six chiffres, sauf sur un poste déjà reconnu (sept jours depuis le 28/12/2026).
    Inscription : code à scanner dans l'application (Google Authenticator, Microsoft Authenticator…), premier code,
    puis huit codes de secours affichés une seule fois. Proposée tant que l'étude ne l'exige pas ; imposée ensuite.
    ================================================================== */
@@ -1292,7 +1298,7 @@ async function connecter(identifiant, mdp, code){
 }
 function suiteConnexion(){ if(doubleEtat && doubleEtat.exigee && !doubleEtat.actif) ecranInscription(true); else entrer(); }
 function ecranCode(identifiant, mdp){
-  ecranPorte({titre:"Code du téléphone", texte:"Saisissez le code à six chiffres affiché par votre application d’authentification. Ce poste sera ensuite reconnu pendant trente jours. Sans téléphone, un code de secours fonctionne aussi.",
+  ecranPorte({titre:"Code du téléphone", texte:"Saisissez le code à six chiffres affiché par votre application d’authentification. Ce poste sera ensuite reconnu pendant sept jours. Sans téléphone, un code de secours fonctionne aussi.",
     champs: champ("p-code", "Code", "text", "", "one-time-code"), bouton:"Valider", lien:"Retour", surLien: ()=> ecranConnexion("", identifiant),
     valider: async ()=>{ await connecter(identifiant, mdp, document.getElementById("p-code").value); }});
   const z = document.getElementById("p-code"); if(z) z.setAttribute("inputmode", "numeric");
@@ -1311,7 +1317,7 @@ async function ecranInscription(impose){
   ecranPorte({titre:"Activer le code du téléphone",
     texte: (impose ? "L’étude demande désormais un code de téléphone en plus du mot de passe. " : "") + "Dans votre application d’authentification (Google Authenticator, Microsoft Authenticator…), ajoutez un compte en scannant ce code ou en saisissant la clé, puis tapez le code à six chiffres affiché.",
     champs: '<div id="p-qr" style="background:#fff;padding:10px;border-radius:10px;width:max-content;margin:6px 0"></div><p style="font-family:ui-monospace,Consolas,monospace;font-size:14px;letter-spacing:1px;margin:4px 0;word-break:break-all">' + groupes + "</p>" + champ("p-code1", "Code à six chiffres", "text", "", "one-time-code"),
-    bouton:"Activer", lien: impose ? "Se déconnecter" : "Plus tard", surLien: impose ? ()=>{ oublierSession(); poserPersonne(); grid.textContent = ""; ecranConnexion(); } : entrer,
+    bouton:"Activer", lien: impose ? "Se déconnecter" : "Plus tard", surLien: impose ? ()=>{ quitterCarnet(); oublierSession(); poserPersonne(); grid.textContent = ""; ecranConnexion(); } : entrer,
     valider: async ()=>{
       const r = await carnet("p_double_valider", {jeton: ACCES.session && ACCES.session.jeton, code: document.getElementById("p-code1").value});
       garderPoste(r.poste); doubleEtat = r.double; poserPersonne();
@@ -1352,7 +1358,7 @@ function ecranChanger(impose){
       mdpSaisi = ""; retenirSession(d); suiteConnexion();
     }});
 }
-document.getElementById("btnSortir").addEventListener("click", () => { oublierSession(); poserPersonne(); grid.textContent = ""; ecranConnexion("Vous êtes déconnecté."); });
+document.getElementById("btnSortir").addEventListener("click", () => { quitterCarnet(); oublierSession(); poserPersonne(); grid.textContent = ""; ecranConnexion("Vous êtes déconnecté."); });
 document.getElementById("btnMdp").addEventListener("click", () => ecranChanger(false));
 async function accesDemarrer(){
   try{
