@@ -1027,6 +1027,10 @@ const APPS = [
   { id:"urba", name:"Urba", tag:"Zonage",
     url:"https://urba-lemon.vercel.app/",
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><path d="M19 24 L31 19 V54 L19 59 Z" fill="#E3CC7A"/><g fill="none" stroke="#6DD5DC" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"><path d="M19 24 L31 19 L47 24 L59 19 V54 L47 59 L31 54 L19 59 Z"/><path d="M31 19 V54"/><path d="M47 24 V59"/></g></svg>' },
+  /* 02/01/2027 (JFD) : VOLT, relevé d'un terrain pour centre de données ; visible avec le profil Premium (outil « volt » de CARNET) */
+  { id:"volt", name:"VOLT", tag:"Terrain, centre de données",
+    url:"https://volt-three-zeta.vercel.app/",
+    icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"><path d="M17 58 L29 21 L61 29 L55 61 Z"/></g><path d="M42 25 L31 43 H39 L36 56 L48 37 H40 Z" fill="#E3CC7A"/></svg>' },
   { id:"partage", name:"Partage", tag:"Cave",
     url:"https://partage-amiable.vercel.app/",
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g transform="translate(39 39) scale(1.0698) translate(-27.3 -23)"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"><path d="M15.3 1.5h3.9M15.3 1.5v5.5c0 6.2-4.3 8-4.3 14.2v20.5a2.8 2.8 0 0 0 2.8 2.8h6.9a2.8 2.8 0 0 0 2.8-2.8V21.2c0-6.2-4.3-8-4.3-14.2V1.5"/><path d="M13.3 30.5h7.9M13.3 35h4.5" opacity="0.65"/><path d="M29.5 17h13c0 6.2-2.2 10.3-6.5 11.1v9.4m0 0h-4.6m4.6 0h4.6"/></g><path d="M30.8 22.8h10.4c-.9 3.1-2.6 4.9-5.2 5.4-2.6-.5-4.3-2.3-5.2-5.4z" fill="#E3CC7A" opacity="0.9"/></g></svg>' },
@@ -1097,6 +1101,8 @@ const TEST_APPS = [
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6DD5DC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M39 22v-8M39 16c5-5 12-4 15-1" stroke="#E3CC7A"/><circle cx="31" cy="30" r="6"/><circle cx="47" cy="30" r="6"/><circle cx="39" cy="40" r="6"/><circle cx="27" cy="43" r="6"/><circle cx="51" cy="43" r="6"/><circle cx="33" cy="54" r="6"/><circle cx="45" cy="54" r="6"/><circle cx="39" cy="65" r="6"/></g></svg>' },
   /* 14/12/2026 (JFD, 16 h 47) : PARTAGE (Partage Amiable, la cave partagée) ajouté à Test Maître ; icône reprise de la tuile du lanceur */
   { id:"partage", name:"PARTAGE", tag:"Partage amiable", url:"https://partage-amiable.vercel.app/", niveau:"maitre" },
+  /* 02/01/2027 (JFD) : VOLT ajouté à Test Maître */
+  { id:"volt", name:"VOLT", tag:"Terrain, centre de données", url:"https://volt-three-zeta.vercel.app/", niveau:"maitre" },
   { id:"retour", name:"Retour de test", tag:"Donner mon avis", internal:"retour",
     icon:'<svg viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg"><path d="M39 15l6.6 13.4 14.8 2.1-10.7 10.4 2.5 14.7L39 48.7l-13.2 6.9 2.5-14.7-10.7-10.4 14.8-2.1Z" fill="none" stroke="#E3CC7A" stroke-width="2.6" stroke-linejoin="round"/><path d="M24 64h30" stroke="#6DD5DC" stroke-width="2.6" stroke-linecap="round"/></svg>' }
 ].map(a => Object.assign({}, a, { test:true, icon: a.icon || (APPS.find(x => x.id === a.id) || {}).icon || "" }));
@@ -1219,7 +1225,7 @@ setInterval(()=>{
 }, 20000);
 /* 15/12/2026 — GARDIEN : les outils gardés vérifient la connexion CARNET AVANT d'envoyer leur page ; ils la reçoivent dans
    l'adresse (?acces=…), lue par leur serveur (le fragment #acces= n'arrive pas jusqu'à lui). Premier outil gardé : TRAVAUX. */
-const OUTILS_GARDES = ["travaux"];
+const OUTILS_GARDES = ["travaux", "volt"];   /* 02/01/2027 : VOLT gardé comme TRAVAUX */
 function adresseOutil(a){
   const S = ACCES.session;
   if(a && a.url && OUTILS_GARDES.includes(a.id) && S && S.jeton && S.expire > Date.now()){
@@ -1383,7 +1389,7 @@ async function accesDemarrer(){
 accesDemarrer();
 
 /* ---- FIDAL Test : panneau « Retour de test » ---- */
-const RT_OUTILS = {histo:"HISTO", paint:"PAINT", redpar:"REDPAR", travaux:"TRAVAUX", vitis:"VITIS", partage:"PARTAGE"};
+const RT_OUTILS = {histo:"HISTO", paint:"PAINT", redpar:"REDPAR", travaux:"TRAVAUX", vitis:"VITIS", partage:"PARTAGE", volt:"VOLT"};
 const RT_CRITERES = {ergonomie:"Ergonomie", facilite:"Facilité de prise en main", rapidite:"Rapidité", fiabilite:"Fiabilité des résultats", utilite:"Utilité au quotidien"};
 const RT_COMM = {bien:"Ce qui fonctionne bien", bloque:"Ce qui bloque ou manque", idee:"Suggestion d’amélioration"};
 /* ==================================================================
@@ -1710,7 +1716,8 @@ const DECOUVRIR = {
   vitis:   { phrase: "Audite le patrimoine viticole d’une société : parcelles, cépages, fermages, valorisation et rapport, en quelques minutes.",
              champs: [ { id: "q", ou: "Champ « Nom de la société ou SIREN »", v: "CHATEAU CHEVAL BLANC" } ],
              aide: "Château Cheval Blanc, 65 parcelles à Saint-Émilion. L’outil accepte aussi un numéro SIREN." },
-  partage: { phrase: "La cave partagée de l’étude : photographiez l’étiquette, l’outil reconnaît le vin ; notez vos sensations et partagez votre avis avec les associés." }
+  partage: { phrase: "La cave partagée de l’étude : photographiez l’étiquette, l’outil reconnaît le vin ; notez vos sensations et partagez votre avis avec les associés." },
+  volt:    { phrase: "Relève, pour un terrain destiné à un centre de données, ce que disent les sources publiques : réseau de transport d’électricité, règlement de la zone, servitudes, hauteur et bruit des aéronefs, voisinage sensible." }
 };
 function decouvrirOuvrir(){
   let z = document.getElementById("decouvrir-test");
